@@ -12,12 +12,12 @@ The TV build uses a separate app id, so both can be installed at once.
 
 ## Download
 
-РђРєС‚СѓР°Р»СЊРЅР°СЏ РІРµСЂСЃРёСЏ: **[Chisto 4.2.2](https://github.com/moseszz007/Chisto/releases/tag/v4.2.2)**
+Latest release: **[Chisto 4.2.2](https://github.com/moseszz007/Chisto/releases/tag/v4.2.2)**
 
-- [РЎРјР°СЂС‚С„РѕРЅ / РїР»Р°РЅС€РµС‚ вЂ” Chisto-4.2.2-phone-release.apk](https://github.com/moseszz007/Chisto/releases/download/v4.2.2/Chisto-4.2.2-phone-release.apk)
-- [Android TV / РїСЂРёСЃС‚Р°РІРєР° вЂ” Chisto-TV-4.2.2-release.apk](https://github.com/moseszz007/Chisto/releases/download/v4.2.2/Chisto-TV-4.2.2-release.apk)
+- [Phone / tablet - Chisto-4.2.2-phone-release.apk](https://github.com/moseszz007/Chisto/releases/download/v4.2.2/Chisto-4.2.2-phone-release.apk)
+- [Android TV / box - Chisto-TV-4.2.2-release.apk](https://github.com/moseszz007/Chisto/releases/download/v4.2.2/Chisto-TV-4.2.2-release.apk)
 
-РћР±Р° APK РїРѕРґРїРёСЃР°РЅС‹. РџР°РєРµС‚ РѕСЃС‚Р°РІР»РµРЅ РѕС‚ Canta, РїРѕСЌС‚РѕРјСѓ РІРµСЂСЃРёСЏ СЃС‚Р°РІРёС‚СЃСЏ РїРѕРІРµСЂС… Рё СЃРѕС…СЂР°РЅСЏРµС‚ РЅР°СЃС‚СЂРѕР№РєРё Рё РґРѕСЃС‚СѓРї Shizuku.
+Both APKs are signed. The package name is kept from Canta, so updates install over the previous version and keep settings and Shizuku access.
 ## Building
 
 Open PowerShell in this directory and run:

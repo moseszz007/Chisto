@@ -35,6 +35,7 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.samolego.canta.data.app.AppInfo
 
@@ -94,6 +95,23 @@ fun AppTile(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
                     ) { Text(appInfo.packageName, modifier = Modifier.weight(9f)) }
+
+                    val description = remember(appInfo.description) {
+                        appInfo.description
+                            ?.replace(Regex("\\s+"), " ")
+                            ?.trim()
+                            ?.takeIf { it.isNotEmpty() }
+                    }
+                    if (description != null) {
+                        Text(
+                            text = description,
+                            modifier = Modifier.padding(top = 2.dp),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
 
                     FlowRow {
                         if (appInfo.badgeInfo != null) {

@@ -47,6 +47,8 @@ Create a `key.properties` file with your keystore to sign release builds.
 - **mDNS discovery** of TVs advertising wireless debugging
 - "Select All" functionality
 - Quick category filters
+- Brief Russian descriptions of apps in the list and the full text in the app dialog
+  (a bundled translation of the UAD descriptions, English as the fallback)
 - ProGuard/resource optimization for size
 - APK signing configuration
 
@@ -54,6 +56,11 @@ Create a `key.properties` file with your keystore to sign release builds.
 
 - The build process requires Gradle (included in the repository).
 - The ADB backend needs no Shizuku or root on the target device; the target must have network ADB (usually port 5555) enabled and authorized once.
+- The Russian descriptions in `composeApp/src/commonMain/composeResources/files/uad_lists_ru.json`
+  are machine-translated from the UAD list. If the UAD list gets new entries that are
+  missing from the bundled file, Canta translates them at runtime and caches the result in
+  `descriptions_ru.json`. Regenerate the bundled file with
+  `py -3.10 tools/translate_uad_ru.py <uad_lists.json> <output.json>` after major UAD updates.
 
 ## Credits
 

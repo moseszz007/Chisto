@@ -6,7 +6,7 @@ Canta is a FOSS (Free and Open Source Software) debloater app powered by Shizuku
 
 ## Information Collection and Use
 Canta does not collect, store, transmit, or share any personal information.
-The app functions entirely on your device and does not connect to any servers or third-party services for data processing.
+The app functions on your device. It may connect to the internet only to fetch public app data used by the app itself (see below); it does not send your personal data.
 
 ## App Permissions
 Canta requires the following permissions:
@@ -17,15 +17,15 @@ Canta requires the following permissions:
 These permissions are used solely for the core functionality of the app and not for data collection.
 
 ## Third-Party Libraries & Data Sources
-Canta uses the following third-party libraries:
+Canta uses the following third-party libraries and public data sources:
 
 - **Shizuku**: An API that enables apps to perform operations that typically require elevated permissions. We do not share any data with Shizuku developers. For more information about Shizuku's privacy practices, please visit [https://shizuku.rikka.app/](https://shizuku.rikka.app/).
-
-Canta also uses **Universal Android Debloater**'s information about apps (app descriptions and badges).
+- **Universal Android Debloater** (UAD) list: Canta downloads the public UAD app list from GitHub to show app descriptions and removal recommendations. The request goes to GitHub; no personal data is included.
+- **Google Translate** (unofficial endpoint): if a UAD app description is missing from the bundled Russian translation, Canta may send that English description text to Google Translate to obtain a Russian translation and cache it locally. Only the description text is sent; no personal data, package lists, or device identifiers are sent.
 
 ## Data Storage
-Canta may store information on your device, e.g. app descriptions, versions etc.
-This information **never leaves your device** and is **not** accessible to us or any third parties.
+Canta may store information on your device, e.g. app descriptions, translations, and settings.
+This information is stored locally and is **not** accessible to us. The only network requests are the public data requests described above.
 
 ## Changes to This Privacy Policy
 If needed, we may update our Privacy Policy from time to time.

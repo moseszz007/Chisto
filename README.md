@@ -18,15 +18,6 @@ Latest release: **[Chisto 4.2.2](https://github.com/moseszz007/Chisto/releases/t
 - [Android TV / box - Chisto-TV-4.2.2-release.apk](https://github.com/moseszz007/Chisto/releases/download/v4.2.2/Chisto-TV-4.2.2-release.apk)
 
 Both APKs are signed. The package name is kept from Canta, so updates install over the previous version and keep settings and Shizuku access.
-## Download
-
-Latest release: **[Chisto 4.2.2](https://github.com/moseszz007/Chisto/releases/tag/v4.2.2)**
-
-- [Phone / tablet - Chisto-4.2.2-phone-release.apk](https://github.com/moseszz007/Chisto/releases/download/v4.2.2/Chisto-4.2.2-phone-release.apk)
-- [Android TV / box - Chisto-TV-4.2.2-release.apk](https://github.com/moseszz007/Chisto/releases/download/v4.2.2/Chisto-TV-4.2.2-release.apk)
-
-Both APKs are signed. The package name is kept from Canta, so updates install over the previous version and keep settings and Shizuku access.
-
 ## Building
 
 Open PowerShell in this directory and run:

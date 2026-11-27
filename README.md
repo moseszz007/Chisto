@@ -1,4 +1,8 @@
-# Chisto APK Build Instructions
+# Chisto
+
+**Chisto** — лёгкий менеджер и деблоатер приложений для Android и Android TV. Позволяет отключать и удалять системные и пользовательские приложения через Shizuku, root или ADB, без компьютера. Основано на [Canta](https://github.com/samolego/Canta).
+
+## Chisto APK Build Instructions
 
 Chisto is a lightweight Android/TV debloater and app manager, based on Canta.
 This project builds two APKs from the same UI:

@@ -32,6 +32,7 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -49,6 +50,8 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.samolego.canta.data.app.AppBadgeInfo
 import io.github.samolego.canta.data.app.AppInfo
@@ -61,9 +64,10 @@ import io.github.samolego.canta.generated.resources.deselect_all
 import io.github.samolego.canta.generated.resources.filter_any
 import io.github.samolego.canta.generated.resources.filter_expert
 import io.github.samolego.canta.generated.resources.filter_recommended
+import io.github.samolego.canta.generated.resources.empty_state_description
+import io.github.samolego.canta.generated.resources.empty_state_title
 import io.github.samolego.canta.generated.resources.loading_apps
 import io.github.samolego.canta.generated.resources.loading_badges
-import io.github.samolego.canta.generated.resources.no_apps_found
 import io.github.samolego.canta.generated.resources.num_selected_apps
 import io.github.samolego.canta.generated.resources.select_all
 import io.github.samolego.canta.generated.resources.selected_apps
@@ -157,7 +161,12 @@ fun AppList(
                     onSelectAll = ::setAllSelected,
                 )
             } else if (selectablePackages.isNotEmpty()) {
-                SelectAllRow(checked = allSelected, onCheckedChange = ::setAllSelected)
+                SelectAllRow(
+                    checked = allSelected,
+                    selectedCount = selectablePackages.count { it in appListModel.selectedApps },
+                    totalCount = selectablePackages.size,
+                    onCheckedChange = ::setAllSelected,
+                )
             }
             
             if (selectedAppList.isNotEmpty()) {
@@ -230,10 +239,12 @@ fun AppList(
                 // tiles per row on tablets, desktop and wide browser windows.
                 LazyVerticalGrid(
                     columns = GridCells.Adaptive(minSize = MIN_TILE_WIDTH),
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = 12.dp),
                     contentPadding = WindowInsets.safeDrawing.asPaddingValues(),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     itemsIndexed(appList, key = { _, app -> app.packageName }) { index, appInfo ->
                         AppTile(
@@ -270,15 +281,35 @@ fun AppList(
                 ) {
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                        modifier = Modifier.padding(horizontal = 32.dp),
                     ) {
-                        Icon(
-                            Icons.Default.SearchOff,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(48.dp),
+                        Surface(
+                            shape = androidx.compose.foundation.shape.CircleShape,
+                            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        ) {
+                            Box(
+                                modifier = Modifier.size(72.dp),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Icon(
+                                    Icons.Default.SearchOff,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(32.dp),
+                                )
+                            }
+                        }
+                        Text(
+                            text = stringResource(Res.string.empty_state_title),
+                            style = MaterialTheme.typography.titleMedium,
                         )
-                        Text(stringResource(Res.string.no_apps_found))
+                        Text(
+                            text = stringResource(Res.string.empty_state_description),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center,
+                        )
                     }
                 }
             }
@@ -292,44 +323,45 @@ fun QuickFiltersRow(
     checked: Boolean,
     onSelectAll: (Boolean) -> Unit,
 ) {
-    Row(
+    Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(8.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
+            .padding(horizontal = 16.dp, vertical = 4.dp),
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surfaceContainer,
     ) {
-        // Быстрый фильтр "Рекомендуемые"
-        QuickFilterButton(
-            text = stringResource(Res.string.filter_recommended),
-            isSelected = appListModel.selectedFilter.badgeInfo == AppBadgeInfo.RECOMMENDED,
-            onClick = {
-                appListModel.selectedFilter = Filter.fromBadgeInfo(AppBadgeInfo.RECOMMENDED)
-            }
-        )
-        
-        // Быстрый фильтр "Экспертные"
-        QuickFilterButton(
-            text = stringResource(Res.string.filter_expert),
-            isSelected = appListModel.selectedFilter.badgeInfo == AppBadgeInfo.EXPERT,
-            onClick = {
-                appListModel.selectedFilter = Filter.fromBadgeInfo(AppBadgeInfo.EXPERT)
-            }
-        )
-        
-        // Быстрый фильтр "Все"
-        QuickFilterButton(
-            text = stringResource(Res.string.filter_any),
-            isSelected = appListModel.selectedFilter == Filter.any,
-            onClick = {
-                appListModel.selectedFilter = Filter.any
-            }
-        )
-
-        // Кнопка "Выбрать все" / "Снять выбор" — справа от быстрых фильтров.
-        SelectAllButton(
-            checked = checked,
-            onToggle = { onSelectAll(!checked) },
-        )
+        Row(
+            modifier = Modifier.padding(4.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            QuickFilterButton(
+                text = stringResource(Res.string.filter_recommended),
+                isSelected = appListModel.selectedFilter.badgeInfo == AppBadgeInfo.RECOMMENDED,
+                onClick = {
+                    appListModel.selectedFilter = Filter.fromBadgeInfo(AppBadgeInfo.RECOMMENDED)
+                }
+            )
+            QuickFilterButton(
+                text = stringResource(Res.string.filter_expert),
+                isSelected = appListModel.selectedFilter.badgeInfo == AppBadgeInfo.EXPERT,
+                onClick = {
+                    appListModel.selectedFilter = Filter.fromBadgeInfo(AppBadgeInfo.EXPERT)
+                }
+            )
+            QuickFilterButton(
+                text = stringResource(Res.string.filter_any),
+                isSelected = appListModel.selectedFilter == Filter.any,
+                onClick = {
+                    appListModel.selectedFilter = Filter.any
+                }
+            )
+            Spacer(modifier = Modifier.weight(1f))
+            SelectAllButton(
+                checked = checked,
+                onToggle = { onSelectAll(!checked) },
+            )
+        }
     }
 }
 
@@ -337,20 +369,35 @@ fun QuickFiltersRow(
 @Composable
 fun SelectAllRow(
     checked: Boolean,
+    selectedCount: Int,
+    totalCount: Int,
     onCheckedChange: (Boolean) -> Unit,
 ) {
-    Row(
+    Surface(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 12.dp, vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
     ) {
-        Checkbox(checked = checked, onCheckedChange = onCheckedChange)
-        Text(
-            text = stringResource(Res.string.select_all),
-            style = MaterialTheme.typography.titleMedium,
-            modifier = Modifier.padding(start = 8.dp),
-        )
+        Row(
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Checkbox(checked = checked, onCheckedChange = onCheckedChange)
+            Text(
+                text = stringResource(Res.string.select_all),
+                style = MaterialTheme.typography.titleSmall,
+                modifier = Modifier.padding(start = 4.dp),
+            )
+            Spacer(modifier = Modifier.weight(1f))
+            Text(
+                text = "$selectedCount / $totalCount",
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(end = 8.dp),
+            )
+        }
     }
 }
 
@@ -360,26 +407,45 @@ fun QuickFilterButton(
     isSelected: Boolean,
     onClick: () -> Unit
 ) {
-    val shape = androidx.compose.foundation.shape.RoundedCornerShape(8.dp)
-    val modifier = Modifier
-        .height(56.dp)
-        .padding(horizontal = 4.dp)
-
-    if (isSelected) {
-        Button(
-            onClick = onClick,
-            modifier = modifier,
-            shape = shape,
+    var focused by remember { mutableStateOf(false) }
+    Surface(
+        onClick = onClick,
+        shape = MaterialTheme.shapes.large,
+        color = if (isSelected) {
+            MaterialTheme.colorScheme.primary
+        } else {
+            MaterialTheme.colorScheme.surfaceContainerHigh
+        },
+        contentColor = if (isSelected) {
+            MaterialTheme.colorScheme.onPrimary
+        } else {
+            MaterialTheme.colorScheme.onSurfaceVariant
+        },
+        modifier = Modifier
+            .height(44.dp)
+            .onFocusChanged { focused = it.isFocused }
+            .then(
+                if (focused) {
+                    Modifier.border(
+                        2.dp,
+                        MaterialTheme.colorScheme.primary,
+                        MaterialTheme.shapes.large,
+                    )
+                } else {
+                    Modifier
+                }
+            ),
+    ) {
+        Box(
+            modifier = Modifier.padding(horizontal = 14.dp),
+            contentAlignment = Alignment.Center,
         ) {
-            Text(text = text, style = MaterialTheme.typography.titleMedium)
-        }
-    } else {
-        androidx.compose.material3.OutlinedButton(
-            onClick = onClick,
-            modifier = modifier,
-            shape = shape,
-        ) {
-            Text(text = text, style = MaterialTheme.typography.bodyLarge)
+            Text(
+                text = text,
+                style = MaterialTheme.typography.labelLarge,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
     }
 }
@@ -406,22 +472,48 @@ fun SelectAllButton(
     checked: Boolean,
     onToggle: () -> Unit,
 ) {
-    var isFocused by remember { mutableStateOf(false) }
-
-    Button(
+    var focused by remember { mutableStateOf(false) }
+    Surface(
         onClick = onToggle,
+        shape = MaterialTheme.shapes.large,
+        color = if (checked) {
+            MaterialTheme.colorScheme.primaryContainer
+        } else {
+            MaterialTheme.colorScheme.primary
+        },
+        contentColor = if (checked) {
+            MaterialTheme.colorScheme.onPrimaryContainer
+        } else {
+            MaterialTheme.colorScheme.onPrimary
+        },
         modifier = Modifier
-            .onFocusChanged { isFocused = it.isFocused }
-            .then(if (isFocused) Modifier.scale(1.1f) else Modifier)
-            .then(if (isFocused) Modifier.border(BorderStroke(3.dp, MaterialTheme.colorScheme.primary), androidx.compose.foundation.shape.RoundedCornerShape(8.dp)) else Modifier)
-            .height(56.dp)
-            .padding(horizontal = 4.dp),
-        shape = androidx.compose.foundation.shape.RoundedCornerShape(8.dp),
+            .height(44.dp)
+            .onFocusChanged { focused = it.isFocused }
+            .then(
+                if (focused) {
+                    Modifier.border(
+                        2.dp,
+                        MaterialTheme.colorScheme.primary,
+                        MaterialTheme.shapes.large,
+                    )
+                } else {
+                    Modifier
+                }
+            ),
     ) {
-        Text(
-            text = if (checked) stringResource(Res.string.deselect_all) else stringResource(Res.string.select_all),
-            style = MaterialTheme.typography.titleMedium,
-        )
+        Box(
+            modifier = Modifier.padding(horizontal = 14.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text = if (checked) {
+                    stringResource(Res.string.deselect_all)
+                } else {
+                    stringResource(Res.string.select_all)
+                },
+                style = MaterialTheme.typography.labelLarge,
+            )
+        }
     }
 }
 

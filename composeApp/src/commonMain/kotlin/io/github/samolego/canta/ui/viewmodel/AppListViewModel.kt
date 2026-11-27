@@ -16,6 +16,7 @@ import io.github.samolego.canta.data.app.AppInfo
 import io.github.samolego.canta.data.app.Filter
 import io.github.samolego.canta.data.bloat.BloatData
 import io.github.samolego.canta.data.bloat.BloatRepository
+import io.github.samolego.canta.data.bloat.RussianDescriptions
 import io.github.samolego.canta.generated.resources.Res
 import io.github.samolego.canta.generated.resources.canta_description
 import io.github.samolego.canta.util.LogUtils
@@ -31,6 +32,8 @@ class AppListViewModel(
     private val bloatRepository: BloatRepository,
     /** This app's package name; Android flavors may differ from the default. */
     private val selfPackageName: String = CANTA_PACKAGE_NAME,
+    /** Bundled Russian descriptions; null keeps the English UAD text. */
+    private val russianDescriptions: RussianDescriptions? = null,
 ) : ViewModel() {
 
     companion object {
@@ -79,6 +82,7 @@ class AppListViewModel(
     }
 
     private var loadJob: Job? = null
+    private var translationJob: Job? = null
 
     /** Icons received so far; kept across reloads, since icons rarely change. */
     private val iconCache = mutableMapOf<String, ImageBitmap>()
@@ -117,6 +121,9 @@ class AppListViewModel(
             if (all.any { it.icon == null && it.packageName !in iconCache }) launch { streamIcons() }
             val badgesStart = currentTimeMillis()
             applyBloatData(bloatRepository.load())
+            val russian = russianDescriptions?.load().orEmpty()
+            applyRussianDescriptions(russian)
+            translateMissingDescriptions(russian.keys)
             LogUtils.i(TAG, "Loaded badges in ${currentTimeMillis() - badgesStart}ms")
         } finally {
             isLoading = false
@@ -130,6 +137,38 @@ class AppListViewModel(
             val app = _apps[index]
             val bloatData = if (app.packageName == selfPackageName) cantaBloat else bloat[app.packageName]
             if (bloatData != null && bloatData != app.bloatData) _apps[index] = app.copy(bloatData = bloatData)
+        }
+    }
+
+    /** Replaces the English UAD text with the bundled Russian translation, when there is one. */
+    private fun applyRussianDescriptions(descriptions: Map<String, String>) {
+        if (descriptions.isEmpty()) return
+        for (index in _apps.indices) {
+            val app = _apps[index]
+            val bloatData = app.bloatData ?: continue
+            val translated = descriptions[app.packageName] ?: continue
+            if (bloatData.description != translated) {
+                _apps[index] = app.copy(bloatData = bloatData.copy(description = translated))
+            }
+        }
+    }
+
+    /**
+     * Translates descriptions that appeared after the bundled Russian file was
+     * generated (e.g. after a UAD update) and caches them for next launches.
+     */
+    private fun translateMissingDescriptions(known: Set<String>) {
+        val descriptions = russianDescriptions ?: return
+        translationJob?.cancel()
+        translationJob = viewModelScope.launch {
+            val missing = _apps
+                .filter { it.packageName != selfPackageName && it.packageName !in known }
+                .mapNotNull { app ->
+                    app.description?.takeIf { it.isNotBlank() }?.let { app.packageName to it }
+                }
+                .toMap()
+            if (missing.isEmpty()) return@launch
+            applyRussianDescriptions(descriptions.translate(missing))
         }
     }
 

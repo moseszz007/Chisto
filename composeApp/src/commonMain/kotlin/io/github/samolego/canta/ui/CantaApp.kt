@@ -68,7 +68,7 @@ private fun CantaNavigation(deps: CantaAppDependencies, closeApp: () -> Unit) {
     val coroutineScope = rememberCoroutineScope()
 
     val appListViewModel: AppListViewModel = viewModel {
-        AppListViewModel(handler, deps.bloatRepository, platform.selfPackageName)
+        AppListViewModel(handler, deps.bloatRepository, platform.selfPackageName, deps.russianDescriptions)
     }
     val settingsViewModel: SettingsViewModel = viewModel { SettingsViewModel(deps.settings) }
     val presetViewModel: PresetsViewModel = viewModel { PresetsViewModel(deps.presetStore, handler, platform) }

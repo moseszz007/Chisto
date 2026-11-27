@@ -55,12 +55,12 @@ class RussianDescriptions(
             val bundled = runCatching {
                 parseDescriptions(Res.readBytes(BUNDLED_PATH).decodeToString())
             }
-                .onFailure { LogUtils.w(TAG, "Could not read the bundled Russian descriptions", it) }
+                .onFailure { LogUtils.w(TAG, "Could not read the bundled Russian descriptions: ${it.message}") }
                 .getOrDefault(emptyMap())
             val cached = runCatching {
                 storage.read()?.decodeToString()?.let(::parseDescriptions)
             }
-                .onFailure { LogUtils.w(TAG, "Could not read the cached Russian descriptions", it) }
+                .onFailure { LogUtils.w(TAG, "Could not read the cached Russian descriptions: ${it.message}") }
                 .getOrNull()
                 .orEmpty()
             extra.putAll(cached)
@@ -101,7 +101,7 @@ class RussianDescriptions(
         descriptions = (descriptions ?: emptyMap()) + translated
         val json = buildJsonObject { extra.forEach { (packageName, text) -> put(packageName, text) } }
         runCatching { storage.write(json.toString().encodeToByteArray()) }
-            .onFailure { LogUtils.w(TAG, "Could not cache the translated descriptions", it) }
+            .onFailure { LogUtils.w(TAG, "Could not cache the translated descriptions: ${it.message}") }
     }
 
     private suspend fun translateText(text: String): String? = runCatching {
@@ -118,7 +118,7 @@ class RussianDescriptions(
             .mapNotNull { part -> runCatching { part.jsonArray.first().jsonPrimitive.content }.getOrNull() }
             .joinToString("")
     }
-        .onFailure { LogUtils.w(TAG, "Could not translate an app description", it) }
+        .onFailure { LogUtils.w(TAG, "Could not translate an app description: ${it.message}") }
         .getOrNull()
         ?.takeIf { it.isNotBlank() }
 

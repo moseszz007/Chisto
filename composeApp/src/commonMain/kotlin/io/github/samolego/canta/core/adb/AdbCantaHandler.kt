@@ -29,7 +29,7 @@ abstract class AdbCantaHandler(protected val transport: AdbTransport) : CantaHan
         val REGEX_GETPROP = Regex("""^\[([^]]+)]: \[(.*)]$""", RegexOption.MULTILINE)
     }
 
-    private val helper = AdbHelper(transport)
+    private val helper = AdbHelper(transport, onConnectionLost = ::handleConnectionLost)
 
     /** The packages from the last [loadApps], for lookups that need no device round trip. */
     private var packages: Map<String, PackageDetails> = emptyMap()
@@ -39,6 +39,9 @@ abstract class AdbCantaHandler(protected val transport: AdbTransport) : CantaHan
 
     /** Whether a device is connected and the transport can reach it. */
     protected abstract val isConnected: Boolean
+
+    /** Called when the ADB transport fails; subclasses should mark the device disconnected. */
+    protected open fun handleConnectionLost() {}
 
     override val isAuthorized: Boolean
         get() = isConnected
@@ -115,7 +118,9 @@ abstract class AdbCantaHandler(protected val transport: AdbTransport) : CantaHan
     override suspend fun deviceProperties(): Map<String, String> {
         devicePropertiesCache?.let { return it }
         if (!isConnected) return emptyMap()
-        val output = runCatching { transport.shell("getprop").stdout }.getOrDefault("")
+        val output = runCatching { transport.shell("getprop").stdout }
+            .onFailure { if (it is Exception && it !is ShellCommandException) handleConnectionLost() }
+            .getOrDefault("")
         val all = buildMap {
             REGEX_GETPROP.findAll(output).forEach { put(it.groupValues[1], it.groupValues[2]) }
         }
@@ -148,6 +153,9 @@ abstract class AdbCantaHandler(protected val transport: AdbTransport) : CantaHan
             transport.shell(
                 "am start --user ${helper.userId} -a android.settings.APPLICATION_DETAILS_SETTINGS -d package:$packageName"
             )
-        }.onFailure { LogUtils.e(TAG, "Failed to open app details for '$packageName'", it) }
+        }.onFailure {
+            LogUtils.e(TAG, "Failed to open app details for '$packageName'", it)
+            if (it is Exception && it !is ShellCommandException) handleConnectionLost()
+        }
     }
 }

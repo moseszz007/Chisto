@@ -4,6 +4,7 @@ import android.content.Context
 import dadb.AdbKeyPair
 import dadb.Dadb
 import io.github.samolego.canta.core.adb.AdbCantaHandler
+import io.github.samolego.canta.core.adb.ShellCommandException
 import io.github.samolego.canta.data.install.APK_SET_DIR
 import io.github.samolego.canta.data.install.ApkEntry
 import io.github.samolego.canta.data.install.ApkInstallResult
@@ -58,6 +59,16 @@ class AndroidAdbCantaHandler(
 
     override val isConnected: Boolean
         get() = connected
+
+    override fun handleConnectionLost() {
+        if (!connected) return
+        connected = false
+        val old = dadbTransport.connection
+        dadbTransport.connection = null
+        runCatching { old?.close() }
+        lastConnectionFailure = DeviceConnectionFailure.Unknown("ADB connection lost")
+        LogUtils.w(TAG, "ADB connection lost; reconnect to continue")
+    }
 
     override val deviceDiscovery: DeviceDiscovery
         get() = DeviceDiscovery.Manual
@@ -166,6 +177,7 @@ class AndroidAdbCantaHandler(
             )
         } catch (e: Exception) {
             LogUtils.e(TAG, "Could not install '${entry.name}'", e)
+            if (e !is ShellCommandException) handleConnectionLost()
             ApkInstallResult(entry, success = false, message = e.message ?: e.toString())
         } finally {
             runCatching { transport.shell("rm -f $remote") }

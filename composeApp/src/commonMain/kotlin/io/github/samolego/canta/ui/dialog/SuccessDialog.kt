@@ -1,0 +1,61 @@
+package io.github.samolego.canta.ui.dialog
+
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.text.font.FontWeight
+import io.github.samolego.canta.data.app.AppAction
+import io.github.samolego.canta.generated.resources.Res
+import io.github.samolego.canta.generated.resources.ok
+import io.github.samolego.canta.generated.resources.success
+import io.github.samolego.canta.generated.resources.success_disabled
+import io.github.samolego.canta.generated.resources.success_enabled
+import io.github.samolego.canta.generated.resources.success_reinstalled
+import io.github.samolego.canta.generated.resources.success_uninstalled
+import io.github.samolego.canta.generated.resources.undo
+import io.github.samolego.canta.ui.component.CantaDialog
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
+
+@Composable
+fun SuccessDialog(
+    count: Int,
+    action: AppAction = AppAction.UNINSTALL,
+    canUndo: Boolean = false,
+    onUndo: () -> Unit = {},
+    onDismissRequest: () -> Unit
+) {
+    CantaDialog(
+        onDismissRequest = onDismissRequest,
+        title = stringResource(Res.string.success, "✓"),
+        dismissible = false,
+        scrollable = true,
+        buttons = {
+            if (canUndo) {
+                TextButton(
+                    onClick = {
+                        onUndo()
+                        onDismissRequest()
+                    }
+                ) { Text(stringResource(Res.string.undo)) }
+            }
+            TextButton(onClick = onDismissRequest) { Text(stringResource(Res.string.ok)) }
+        },
+    ) {
+        Text(
+            text = pluralStringResource(
+                when (action) {
+                    AppAction.DISABLE -> Res.plurals.success_disabled
+                    AppAction.ENABLE -> Res.plurals.success_enabled
+                    AppAction.UNINSTALL -> Res.plurals.success_uninstalled
+                    AppAction.REINSTALL -> Res.plurals.success_reinstalled
+                },
+                count,
+                count
+            ),
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.Bold,
+        )
+    }
+}

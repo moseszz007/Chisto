@@ -1,0 +1,341 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<resources>
+    <string name="cancel">Cancel</string>
+    <string name="ok">OK</string>
+    <string
+        name="are_you_sure_to_uninstall_apps"
+    >Are you sure to uninstall %1$s apps?</string>
+    <string
+        name="copy_package_name_to_clipboard"
+    >Copy package name to clipboard</string>
+    <string name="no_description_available">No description available</string>
+    <string name="app_settings">App info</string>
+    <string name="app_icon">%1$s icon</string>
+    <string name="take_action">Take action</string>
+    <string name="search">Search</string>
+    <string name="clear_search">Clear search</string>
+    <string name="filter">Filter</string>
+    <string name="expand">Expand</string>
+    <string name="collapse">Collapse</string>
+    <string name="badge_disabled">DISABLED</string>
+    <string name="helper_notice">Canta places a small helper in /data/local/tmp on the device to read and manage apps. It runs only while Canta uses it.</string>
+    <string name="device_android_too_old">This device runs an Android version older than 9, which Canta doesn't support.</string>
+    <string name="helper_unavailable">Couldn't set up Canta's helper on the device. Check that it is connected and authorized, then try again.</string>
+    <string name="tab_installed">Installed apps</string>
+    <string name="tab_uninstalled">Uninstalled apps</string>
+    <string name="cannot_uninstall_canta">This one can't be touched!</string>
+    <string name="device_unreachable">Failed to reach the device. Check that it is connected and authorized.</string>
+    <string name="app_size">Size: %1$s</string>
+    <string name="uninstall">Uninstall</string>
+    <string name="reinstall">ReInstall</string>
+    <string name="disable">Disable</string>
+    <string name="enable">Enable</string>
+    <string
+        name="tab_disabled"
+    >Disabled apps</string>
+    <string
+        name="are_you_sure_to_disable_apps"
+    >Are you sure to disable %1$s apps?</string>
+    <string
+        name="disable_apps_description"
+    >Disabled apps stay installed and keep their data. You can switch them back on from the Disabled tab.</string>
+    <string name="protected_app">%1$s is a protected system package and can't be changed.</string>
+    <string name="undo">Undo</string>
+    <string name="undo_done">Put %1$d apps back</string>
+    <string name="restore_point">Restore point</string>
+    <string
+        name="restore_point_disabled"
+    >%1$d apps were disabled. Undo enables them again.</string>
+    <string
+        name="restore_point_uninstalled"
+    >%1$d apps were uninstalled. Undo installs them again.</string>
+    <string name="use_uninstall_setting">Uninstall instead of disabling</string>
+    <string
+        name="use_uninstall_setting_description"
+    >Off: the trash button disables apps, which can be undone instantly. On: it removes them for the user, like before.</string>
+
+    <!-- Clean Your TV profiles -->
+    <string name="tv_cleanup">TV clean-up (Clean Your TV)</string>
+    <string name="tv_plan_apply">Disable these apps</string>
+    <string name="tv_plan_tested_by">Tested by %1$s</string>
+    <string name="tv_plan_summary">%1$d apps to disable, %2$d left as optional</string>
+    <string name="tv_plan_missing">%1$d apps from the plan are not installed on this device.</string>
+    <string name="tv_plan_none">Nothing to disable for this device.</string>
+    <string name="tv_plan_more">…and %1$d more</string>
+    <string name="tv_profile_no_device">Couldn't read the connected device's model.</string>
+    <string
+        name="tv_profile_not_found"
+    >No tested Clean Your TV profile matches this device. Pick apps manually instead.</string>
+    <string name="only_system">Only system</string>
+    <string name="no_apps_found">No apps found</string>
+    <string name="loading_apps">Loading apps</string>
+    <string name="badge_info">Badge info</string>
+    <string name="got_it">Got it</string>
+    <string name="loading_badges">Loading badges ...</string>
+    <string name="logs">Logs</string>
+    <string name="back">Back</string>
+    <string name="copy_logs">Copy logs</string>
+    <string name="log_copied">Log copied to clipboard</string>
+    <plurals name="clear_selected_apps">
+        <item quantity="one">Clear %1$d selected</item>
+        <item quantity="two">Clear %1$d selected</item>
+        <item quantity="other">Clear %1$d selected</item>
+    </plurals>
+    <plurals name="num_selected_apps">
+    <item quantity="one">%1$d app selected</item>
+    <item quantity="other">%1$d apps selected</item>
+</plurals>
+    <plurals name="success_uninstalled">
+    <item quantity="one">You have successfully uninstalled %1$d app!</item>
+    <item quantity="other">You have successfully uninstalled %1$d apps!</item>
+</plurals>
+<plurals name="success_reinstalled">
+    <item quantity="one">You have successfully reinstalled %1$d app!</item>
+    <item quantity="other">You have successfully reinstalled %1$d apps!</item>
+</plurals>
+<plurals name="success_disabled">
+    <item quantity="one">You have successfully disabled %1$d app!</item>
+    <item quantity="other">You have successfully disabled %1$d apps!</item>
+</plurals>
+<plurals name="success_enabled">
+    <item quantity="one">You have successfully enabled %1$d app!</item>
+    <item quantity="other">You have successfully enabled %1$d apps!</item>
+</plurals>
+    <string name="close">Close</string>
+    <string
+        name="canta_description"
+    >Chisto is an open source debloater that uses Shizuku to disable and remove system and user apps. It lets you clean up Android phones and TVs without a PC.\n\nBased on Canta by %1$s. Thank you for the original project.</string>
+    <string name="search_apps">Search apps</string>
+    <string name="auto_update_bloat_list">Auto update bloat list</string>
+    <string
+        name="auto_update_bloat_list_description"
+    >Automatically fetch new version of app bloat info. This guarantees up-to-date badges and app descriptions.</string>
+    <string name="settings">Settings</string>
+    <string name="section_connection">Connection</string>
+    <string name="section_apps">Apps</string>
+    <string name="confirm_uninstall">Confirm uninstallations</string>
+    <string name="app_version">App version: %1$s</string>
+    <string
+        name="no_warranty_content"
+    >This app provides app removal recommendations based on third-party information. These recommendations are informational in nature and do not guarantee safety or compatibility with your specific device. Uninstalling system apps can cause unexpected issues, including but not limited to: loss of functionality, system instability, device bootloops, data loss, etc. The developer of this app is not responsible for any damage done to your device resulting from following the recommendations provided.</string>
+    <string name="disclaimer">Disclaimer - No Warranty</string>
+    <string
+        name="proceed_at_own_risk"
+    >By clicking "Proceed", you agree to use this app at your own risk.</string>
+    <string name="never_show_again">Don't show this message again</string>
+    <string name="proceed">Proceed</string>
+    <string
+        name="confirm_uninstall_description"
+    >Whether to show the dialog for confirming uninstall action.</string>
+    <string name="select_all">Select all</string>
+    <string name="deselect_all">Deselect all</string>
+    <string
+        name="select_all_tip"
+    >Tap %1$d more times to enable select all functionality.</string>
+    <string
+        name="select_all_enabled"
+    >Select all has been enabled for filter type "Recommended".</string>
+    <string name="reset_to_factory_version">Reset to factory version</string>
+    <string name="import_preset">Import preset</string>
+    <string
+        name="import_preset_description"
+    >Import a preset from clipboard or paste JSON text directly.</string>
+    <string name="clipboard">Clipboard</string>
+    <string
+        name="import_preset_clipboard_description"
+    >Import preset from clipboard. Make sure you have copied a valid Canta preset JSON.</string>
+    <string name="paste_preset_json">Paste preset JSON</string>
+    <string name="paste_preset_json_here">Paste JSON preset here ...</string>
+    <string name="import_button">Import</string>
+    <string name="create_preset">Create preset</string>
+    <string name="edit_preset">Edit preset</string>
+    <string name="edit_preset_description">Change the name and description of this preset.</string>
+    <string
+        name="create_preset_description"
+    >Create a preset from currently uninstalled apps. This will save a list of apps that can be shared and applied on other devices.</string>
+    <string name="preset_name">Preset name</string>
+    <string name="preset_name_missing_error">Name is required</string>
+    <string name="preset_name_placeholder">e.g., Samsung Bloatware</string>
+    <string name="optional_description">Description (Optional)</string>
+    <string
+        name="preset_description_placeholder"
+    >Describe what this preset removes...</string>
+    <string name="save">Save</string>
+    <string name="import_preset_clipboard">Import from clipboard</string>
+    <string name="presets">Presets</string>
+    <string name="preset_deleted">Preset deleted</string>
+    <string name="preset_delete_error">Failed to delete preset</string>
+    <string name="preset_copied">Preset copied to clipboard</string>
+    <string name="import_failed">Import failed</string>
+    <string name="no_presets">No presets</string>
+    <string
+        name="presets_description"
+    >Create or import presets to manage app uninstall lists across devices</string>
+    <string name="more_options">More options</string>
+    <string name="edit">Edit</string>
+    <string name="add_apps">Add apps</string>
+    <string name="share">Share</string>
+    <string name="delete">Delete</string>
+    <string name="apply_preset">Apply Preset</string>
+    <string name="preset_save_error">Error saving preset</string>
+    <string name="selected_apps">Selected apps</string>
+    <string name="text">Text</string>
+    <string name="install_shizuku">Install Shizuku app</string>
+    <string name="enable_usb_debugging">(Optional) Enable USB debugging</string>
+    <string name="start_shizuku_service">Start Shizuku service</string>
+    <string
+        name="grant_shizuku_permission_to_canta"
+    >Grant permission to Canta in Shizuku</string>
+    <string name="shizuku_required">Shizuku Required</string>
+    <string
+        name="shizuku_requirement_description"
+    >Canta uses Shizuku to uninstall apps without requiring root access. Shizuku provides a secure way to access system-level SDKs.</string>
+    <string name="commits_url">Commits URL</string>
+    <string
+        name="commits_url_description"
+    >Where to get commit info for updates from</string>
+    <string name="advanced_settings">Advanced settings</string>
+    <string name="click_to_expand">Click to expand</string>
+    <string name="bloat_list_url">Bloat list URL</string>
+    <string
+        name="bloat_list_url_description"
+    >Where to get badges and descriptions from.</string>
+    <string name="allow_unsafe_selections">Allow unsafe selections</string>
+    <string
+        name="allow_unsafe_uninstalls_description"
+    >Whether to allow selecting apps marked as unsafe (applying presets bypasses this already).</string>
+    <string name="donate">Donate</string>
+    <string
+        name="canta_donate_request"
+    >Enjoying Canta? It's built in my free time with privacy in mind - no ads, no tracking. If you find it useful, please consider supporting its development!</string>
+    <string name="success">Success %1$s!</string>
+    <string name="hide_success_dialog">Hide success dialog</string>
+    <string name="hide_success_dialog_description">Hides the success dialog after uninstall / reinstall.</string>
+    <string name="auth_required">Authentication required</string>
+    <string name="auth_required_description">This action requires higher privileges.</string>
+    <string name="require_auth_setting_desc">Require authentication for uninstalling or reinstalling apps.</string>
+    <string name="require_auth_setting">Require authentication</string>
+    <string name="device_user">Device user</string>
+    <string name="device_user_description">Which user or profile on the device Canta manages</string>
+    <string name="select_device">Select device</string>
+    <string
+        name="select_device_description"
+    >Choose which Android device Canta should manage. Enable USB debugging on the device and authorize this computer when prompted.</string>
+    <string name="no_devices_found">No devices found. Check the connection and try again.</string>
+    <string name="refresh">Refresh</string>
+    <string name="pick_device">Pick device</string>
+    <string
+        name="pick_device_description"
+    >Connect your Android device over USB, then pick it in the browser prompt. Enable USB debugging on the device and accept the authorization prompt on its screen.</string>
+    <string name="webusb_not_supported_title">WebUSB is not supported</string>
+    <string
+        name="webusb_not_supported_description"
+    >This browser cannot access USB devices. Open Canta in Chromium based browser (e.g. Chrome, Brave, Edge, Vivaldi) on a computer to connect your phone.</string>
+    <string
+        name="device_access_denied"
+    >Access to the USB device was denied. Unplug it and plug it back in, grant access again with "Pick device", and make sure no other program (such as adb) is using the device.</string>
+    <string
+        name="device_access_denied_linux"
+    >Access to the USB device was denied. On Linux, browsers need permission to open USB devices: install udev rules for your phone (e.g. the android-udev-rules package), then unplug it and plug it back in.</string>
+    <string
+        name="device_access_denied_windows"
+    >Access to the USB device was denied. On Windows, the phone's ADB interface needs a WinUSB driver: install it with Zadig, then unplug the phone and plug it back in.</string>
+    <string name="device_connection_failed">Could not connect to the device: %1$s</string>
+    <string name="device_no_longer_available">The selected device is no longer available. Please pick it again.</string>
+    <string
+        name="device_busy"
+    >The device is already in use by another program or browser tab. Close anything else using it, unplug the device and plug it back in, then pick it again.</string>
+    <string
+        name="device_busy_linux"
+    >The device is busy: another program on this computer has claimed it. On Linux this is often ModemManager, an adb server, or a file-transfer (MTP) monitor. Stop them (e.g. sudo systemctl stop ModemManager), unplug the phone and plug it back in, then pick it again.</string>
+
+    <!-- Privilege backends -->
+    <string name="privilege_backend">Access method</string>
+    <string name="privilege_backend_description">How Canta gets permission to manage apps.</string>
+    <string name="backend_shizuku">Shizuku</string>
+    <string name="backend_root">Root (su)</string>
+    <string name="backend_adb">ADB over Wi-Fi</string>
+    <string name="backend_restart_notice">Canta will restart to apply the new backend.</string>
+    <string name="backend_root_missing">Root (su) is not available on this device.</string>
+    <string name="backend_adb_host">Device address</string>
+    <string name="backend_adb_host_description">IP address or host name of the TV or phone with ADB enabled.</string>
+    <string name="backend_adb_port">Port</string>
+    <string name="backend_adb_port_description">Usually 5555 for network ADB, or the port shown under "Wireless debugging".</string>
+    <string name="backend_adb_hint">Enable network debugging (ADB) on the target device. The first connection shows an authorization prompt on its screen — accept it there.</string>
+    <string
+        name="backend_adb_pairing_hint"
+    >If the device only offers wireless debugging with a pairing code, pair it with a computer first or enable network ADB on port 5555.</string>
+
+    <!-- ADB connection dialog -->
+    <string name="adb_connect_title">Connect over ADB</string>
+    <string name="adb_connect_description">Enter the address of the device you want to manage.</string>
+    <string name="adb_connect">Connect</string>
+    <string name="adb_connecting">Connecting…</string>
+    <string name="adb_connect_failed">Could not connect: %1$s</string>
+    <string name="adb_host_field">IP address or host</string>
+    <string name="adb_port_field">Port</string>
+    <string name="adb_search_nearby">Search nearby</string>
+    <string name="adb_searching">Searching…</string>
+    <string name="adb_nearby_hint">Found on this network:</string>
+    <string
+        name="adb_nearby_none"
+    >No TVs found. Make sure the TV is on the same Wi-Fi with network debugging on, or enter its address below.</string>
+
+    <!-- Root setup dialog -->
+    <string name="root_required">Root access required</string>
+    <string
+        name="root_required_description"
+    >Canta changes packages through `su`. Grant root access to Canta when your superuser app asks, then retry.</string>
+    <string name="root_retry">Retry</string>
+
+    <!-- Badges and filters -->
+    <string name="badge_recommended">RECOMMENDED</string>
+    <string name="badge_advanced">ADVANCED</string>
+    <string name="badge_expert">EXPERT</string>
+    <string name="badge_unsafe">UNSAFE</string>
+    <string name="badge_system">SYSTEM</string>
+    <string name="filter_any">All</string>
+    <string name="filter_user">User</string>
+    <string name="filter_unclassified">Unclassified</string>
+    <string name="filter_disabled">Disabled</string>
+    <string name="filter_recommended">Recommended</string>
+    <string name="filter_advanced">Advanced</string>
+    <string name="filter_expert">Expert</string>
+    <string name="filter_unsafe">Unsafe</string>
+    <string name="filter_system">System</string>
+    <string name="badge_recommended_description">Pointless or outright negative packages, and/or apps available through Google Play.</string>
+    <string name="badge_advanced_description">Breaks obscure or minor parts of functionality, or apps that aren't easily enabled/installed through Settings/Google Play. This category is also used for apps that are useful (default keyboard/gallery/launcher/music app.) but that can easily be replaced by a better alternative.</string>
+    <string name="badge_expert_description">Breaks widespread and/or important functionality, but nothing important to the basic operation of the operating system. Removing an 'Expert' package should not bootloop the device (unless mentioned in the description) but we can't guarantee it 100%.</string>
+    <string name="badge_unsafe_description">Can break vital parts of the operating system. Removing an 'Unsafe' package have an extremely high risk of bootlooping your device.</string>
+    <string name="badge_system_description">System apps are apps that come pre-installed with your device.</string>
+    <string name="action_failed">Could not change the selected apps. Check the logs for details.</string>
+
+    <!-- Install set -->
+    <string name="install_apks_title">Install APKs</string>
+    <string name="install_apks_menu">Install APKs</string>
+    <string name="install_apks_hint">Create separate sets (for example, “TV box” and “Single app”), add APK files once, then install a set on the connected TV or box with one tap.</string>
+    <string name="install_apks_add">Add APKs</string>
+    <string name="install_apks_clear">Clear set</string>
+    <string name="install_apks_empty">The set is empty. Add APK files to install them later with one tap.</string>
+    <string name="install_apks_install">Install all (%1$d)</string>
+    <string name="install_apks_installing">Installing…</string>
+    <string name="install_apks_options">Installation options</string>
+    <string name="install_apks_replace">Replace existing apps (-r)</string>
+    <string name="install_apks_grant">Grant permissions (-g)</string>
+    <string name="install_apks_downgrade">Allow downgrade (-d)</string>
+    <string name="install_apks_requires_adb">Connect to a TV or box over ADB to install the set.</string>
+    <string name="install_apks_result_ok">Installed</string>
+    <string name="install_apks_result_fail">Failed</string>
+    <string name="install_apks_summary">Installed: %1$d · failed: %2$d</string>
+    <string name="install_apks_remove">Remove</string>
+    <string name="install_apks_picker_missing">Could not open the file picker.</string>
+    <string name="install_apks_new_set">New set</string>
+    <string name="install_apks_rename_set">Rename set</string>
+    <string name="install_apks_delete_set">Delete set</string>
+    <string name="install_apks_delete_set_question">Delete this set and its APK files?</string>
+    <string name="install_apks_set_name">Set name</string>
+    <string name="install_apks_set_name_hint">e.g., TV box</string>
+    <string name="install_apks_default_set">My set</string>
+    <string name="install_apks_set_summary">%1$d APK · %2$s</string>
+    <string name="install_apks_create">Create</string>
+</resources>

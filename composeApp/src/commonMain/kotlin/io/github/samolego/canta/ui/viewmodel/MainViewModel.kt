@@ -1,0 +1,395 @@
+package io.github.samolego.canta.ui.viewmodel
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import io.github.samolego.canta.core.CantaDevice
+import io.github.samolego.canta.core.CantaHandler
+import io.github.samolego.canta.core.CantaPlatform
+import io.github.samolego.canta.core.DEFAULT_ADB_PORT
+import io.github.samolego.canta.core.DeviceDiscovery
+import io.github.samolego.canta.core.ManualAdbHandler
+import io.github.samolego.canta.core.PrivilegeBackend
+import io.github.samolego.canta.data.CantaSettings
+import io.github.samolego.canta.data.app.AppAction
+import io.github.samolego.canta.data.app.PROTECTED_PACKAGES
+import io.github.samolego.canta.data.restore.RestoreAction
+import io.github.samolego.canta.data.restore.RestorePoint
+import io.github.samolego.canta.data.restore.RestorePointStore
+import io.github.samolego.canta.data.tv.TvProfileRepository
+import io.github.samolego.canta.generated.resources.Res
+import io.github.samolego.canta.generated.resources.action_failed
+import io.github.samolego.canta.generated.resources.auth_required
+import io.github.samolego.canta.generated.resources.auth_required_description
+import io.github.samolego.canta.generated.resources.cannot_uninstall_canta
+import io.github.samolego.canta.generated.resources.device_unreachable
+import io.github.samolego.canta.generated.resources.protected_app
+import io.github.samolego.canta.generated.resources.tv_profile_no_device
+import io.github.samolego.canta.generated.resources.tv_profile_not_found
+import io.github.samolego.canta.generated.resources.undo_done
+import io.github.samolego.canta.ui.AppsType
+import io.github.samolego.canta.ui.dialog.message
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.getString
+
+/** The dialog the main screen is showing; at most one at a time. */
+sealed interface MainDialog {
+    data class ConfirmUninstall(
+        val appCount: Int,
+        val canResetToFactory: Boolean,
+        /** True when the action disables the apps instead of uninstalling them. */
+        val disable: Boolean = false,
+    ) : MainDialog
+
+    data class Success(
+        val count: Int,
+        val action: AppAction = AppAction.UNINSTALL,
+        /** True when [MainViewModel.undoLastAction] can put the apps back. */
+        val canUndo: Boolean = false,
+    ) : MainDialog
+
+    data object PrivilegeSetup : MainDialog
+    data object ExplainBadges : MainDialog
+    data class DeviceChooser(val devices: List<CantaDevice> = emptyList(), val isLoading: Boolean = false) : MainDialog
+
+    /** Asks for the address of a device to reach over ADB (Android, [DeviceDiscovery.Manual]). */
+    data class AdbConnect(
+        val host: String = "",
+        val port: Int = DEFAULT_ADB_PORT,
+        val isConnecting: Boolean = false,
+        val error: String? = null,
+        /** TVs found over mDNS on the local network. */
+        val nearby: List<CantaDevice> = emptyList(),
+        val isSearching: Boolean = false,
+    ) : MainDialog
+
+    /** The Clean Your TV plan for the connected TV, ready to review and apply. */
+    data class TvPlan(
+        val profileLabel: String,
+        val platform: String,
+        val testedBy: String?,
+        val entries: List<TvPlanEntry>,
+        val optionalCount: Int,
+        val notInstalledCount: Int,
+    ) : MainDialog
+}
+
+/** One app in a [MainDialog.TvPlan]. */
+data class TvPlanEntry(val packageName: String, val label: String)
+
+/**
+ * Drives the main screen's flows: connecting to a device and the
+ * authorize → confirm → authenticate → uninstall/reinstall sequence, exposing
+ * the current step as [dialog].
+ */
+class MainViewModel(
+    private val handler: CantaHandler,
+    private val platform: CantaPlatform,
+    private val settings: CantaSettings,
+    private val appList: AppListViewModel,
+    private val restorePoints: RestorePointStore,
+    private val tvProfiles: TvProfileRepository,
+) : ViewModel() {
+
+    var dialog by mutableStateOf<MainDialog?>(null)
+        private set
+
+    /** What to do once the pending connection/authorization succeeds. */
+    private var afterConnect: (suspend () -> Unit)? = null
+
+    /** The action the confirmation dialog was opened for. */
+    private var pendingAction: AppAction? = null
+
+    init {
+        viewModelScope.launch {
+            when {
+                // Manual ADB: ask for an address instead of discovering devices.
+                handler.isManualAdb() && !handler.isAuthorized ->
+                    openAdbConnect { appList.loadApps() }
+                handler.requiresDeviceSelection && !handler.isAuthorized ->
+                    openDeviceChooser { appList.loadApps() }
+                else -> appList.loadApps()
+            }
+        }
+    }
+
+    fun dismissDialog() {
+        dialog = null
+        afterConnect = null
+        pendingAction = null
+    }
+
+    fun showBadgesExplanation() {
+        dialog = MainDialog.ExplainBadges
+    }
+
+    /** The FAB: disables installed apps, enables or reinstalls the selected apps. */
+    fun applyToSelected(type: AppsType, uninstall: Boolean = false) {
+        viewModelScope.launch {
+            if (platform.selfPackageName in appList.selectedApps) {
+                platform.showMessage(getString(Res.string.cannot_uninstall_canta))
+                return@launch
+            }
+            val protected = appList.selectedApps.firstOrNull { it in PROTECTED_PACKAGES }
+            if (protected != null) {
+                platform.showMessage(getString(Res.string.protected_app, protected))
+                return@launch
+            }
+            whenAuthorized { confirm(type, uninstall) }
+        }
+    }
+
+    /** Explicit uninstall from the selected-apps panel. */
+    fun uninstallSelected(type: AppsType) = applyToSelected(type, uninstall = true)
+
+    private suspend fun whenAuthorized(action: suspend () -> Unit) {
+        when {
+            handler.isAuthorized -> action()
+            handler.isManualAdb() -> openAdbConnect(action)
+            handler.requiresDeviceSelection -> openDeviceChooser(action)
+            else -> {
+                afterConnect = action
+                dialog = MainDialog.PrivilegeSetup
+            }
+        }
+    }
+
+    /** [MainDialog.PrivilegeSetup] closed; [proceed] requests authorization and continues. */
+    fun onPrivilegeSetupClosed(proceed: Boolean) {
+        val action = afterConnect
+        dismissDialog()
+        if (!proceed || action == null) return
+        viewModelScope.launch {
+            handler.requestAuthorization()
+            if (handler.isAuthorized) action() else platform.showMessage(getString(Res.string.device_unreachable))
+        }
+    }
+
+    /** Connects to a manually entered ADB endpoint and continues once it works. */
+    fun connectAdb(host: String, port: Int) {
+        val manual = handler as? ManualAdbHandler ?: return
+        viewModelScope.launch {
+            updateAdb { copy(isConnecting = true, error = null) }
+            val connected = runCatching { manual.connectToEndpoint(host, port) }.getOrElse { false }
+            if (connected) {
+                settings.setAdbEndpoint(host, port)
+                val action = afterConnect
+                dismissDialog()
+                action?.invoke()
+            } else {
+                val reason = handler.lastConnectionFailure?.message().orEmpty()
+                updateAdb { copy(isConnecting = false, error = reason) }
+            }
+        }
+    }
+
+    private fun actionFor(type: AppsType, uninstall: Boolean): AppAction = when (type) {
+        AppsType.INSTALLED -> if (uninstall) AppAction.UNINSTALL else AppAction.DISABLE
+        AppsType.DISABLED -> AppAction.ENABLE
+        AppsType.UNINSTALLED -> AppAction.REINSTALL
+    }
+
+    private suspend fun confirm(type: AppsType, uninstall: Boolean) {
+        val action = actionFor(type, uninstall)
+        if (type == AppsType.INSTALLED && settings.confirmBeforeUninstallFlow.first()) {
+            val selected = appList.selectedApps.toList()
+            if (selected.isEmpty()) return
+            pendingAction = action
+            dialog = MainDialog.ConfirmUninstall(
+                appCount = selected.size,
+                canResetToFactory = action == AppAction.UNINSTALL && selected.any { handler.canResetToFactory(it) },
+                disable = action == AppAction.DISABLE,
+            )
+        } else {
+            authenticateAndApply(type, action, resetToFactory = false)
+        }
+    }
+
+    fun onUninstallConfirmed(resetToFactory: Boolean) {
+        val action = pendingAction ?: AppAction.DISABLE
+        pendingAction = null
+        dialog = null
+        viewModelScope.launch {
+            authenticateAndApply(
+                type = AppsType.INSTALLED,
+                action = action,
+                resetToFactory = resetToFactory && action == AppAction.UNINSTALL,
+            )
+        }
+    }
+
+    private suspend fun authenticateAndApply(type: AppsType, action: AppAction, resetToFactory: Boolean) {
+        if (settings.authEnabledFlow.first()) {
+            platform.requireBiometric(
+                title = getString(Res.string.auth_required),
+                subtitle = getString(Res.string.auth_required_description),
+            ) { viewModelScope.launch { apply(type, action, resetToFactory) } }
+        } else {
+            apply(type, action, resetToFactory)
+        }
+    }
+
+    private suspend fun apply(type: AppsType, action: AppAction, resetToFactory: Boolean) {
+        val succeeded = appList.applyToSelected(action, resetToFactory)
+        if (succeeded.isEmpty()) {
+            platform.showMessage(getString(Res.string.action_failed))
+            return
+        }
+        when (action) {
+            AppAction.DISABLE -> restorePoints.save(RestorePoint(RestoreAction.DISABLE, succeeded))
+            AppAction.UNINSTALL -> restorePoints.save(RestorePoint(RestoreAction.UNINSTALL, succeeded))
+            // Enabling or reinstalling is itself the undo: nothing left to restore.
+            AppAction.ENABLE, AppAction.REINSTALL -> restorePoints.clear()
+        }
+        if (!settings.hideSuccessDialogFlow.first()) {
+            dialog = MainDialog.Success(
+                count = succeeded.size,
+                action = action,
+                canUndo = action == AppAction.DISABLE || action == AppAction.UNINSTALL,
+            )
+        }
+    }
+
+    /**
+     * Puts back the apps the last disable/uninstall changed: enables them or
+     * reinstalls them. Available from the success dialog and Settings.
+     */
+    fun undoLastAction() {
+        viewModelScope.launch {
+            val point = restorePoints.current.value ?: return@launch
+            val results = when (point.action) {
+                RestoreAction.DISABLE -> handler.enableApps(point.packageNames)
+                RestoreAction.UNINSTALL -> handler.reinstallApps(point.packageNames)
+            }
+            val remaining = point.packageNames.toMutableSet()
+            results.collect { if (it.success) remaining -= it.packageName }
+            if (remaining.isEmpty()) {
+                restorePoints.clear()
+            } else {
+                restorePoints.save(point.copy(packageNames = remaining.toList()))
+            }
+            dialog = null
+            appList.loadApps()
+            platform.showMessage(getString(Res.string.undo_done, point.packageNames.size - remaining.size))
+        }
+    }
+
+    // TV profiles (Clean Your TV community lists).
+
+    /** Matches the connected device against the bundled profiles and shows the plan. */
+    fun openTvPlan() {
+        viewModelScope.launch {
+            val properties = handler.deviceProperties()
+            if (properties.isEmpty()) {
+                platform.showMessage(getString(Res.string.tv_profile_no_device))
+                return@launch
+            }
+            val match = tvProfiles.match(properties)
+            if (match == null) {
+                platform.showMessage(getString(Res.string.tv_profile_not_found))
+                return@launch
+            }
+            val plan = tvProfiles.plan(match)
+            val byPackage = appList.apps.associateBy { it.packageName }
+            val entries = plan.defaultPackages.mapNotNull { packageName ->
+                byPackage[packageName]
+                    ?.takeIf {
+                        !it.isUninstalled && !it.isDisabled && packageName !in PROTECTED_PACKAGES
+                    }
+                    ?.let { TvPlanEntry(packageName, it.name) }
+            }
+            dialog = MainDialog.TvPlan(
+                profileLabel = match.label,
+                platform = match.profile.platform,
+                testedBy = match.profile.tested?.by?.takeIf { it.isNotBlank() },
+                entries = entries,
+                optionalCount = plan.optionalPackages.size,
+                notInstalledCount = plan.defaultPackages.size - entries.size,
+            )
+        }
+    }
+
+    /** Selects every app in the TV plan and runs the normal disable flow. */
+    fun applyTvPlan() {
+        val plan = dialog as? MainDialog.TvPlan ?: return
+        if (plan.entries.isEmpty()) return
+        dialog = null
+        appList.selectedApps.clear()
+        appList.selectedApps.addAll(plan.entries.map { it.packageName })
+        applyToSelected(AppsType.INSTALLED)
+    }
+
+    // Device selection (desktop, web).
+
+    private fun openDeviceChooser(then: suspend () -> Unit) {
+        afterConnect = then
+        dialog = MainDialog.DeviceChooser()
+        if (handler.deviceDiscovery == DeviceDiscovery.List) refreshDevices()
+    }
+
+    fun refreshDevices() {
+        viewModelScope.launch {
+            updateChooser { copy(isLoading = true) }
+            val devices = handler.availableDevices()
+            updateChooser { copy(devices = devices, isLoading = false) }
+        }
+    }
+
+    fun selectDevice(device: CantaDevice) = connect {
+        handler.selectDevice(device)
+        handler.isAuthorized
+    }
+
+    fun pickSystemDevice() = connect { handler.pickSystemDevice() != null }
+
+    private fun connect(attempt: suspend () -> Boolean) {
+        viewModelScope.launch {
+            updateChooser { copy(isLoading = true) }
+            if (attempt()) {
+                val action = afterConnect
+                dismissDialog()
+                action?.invoke()
+            } else {
+                updateChooser { copy(isLoading = false) }
+                handler.lastConnectionFailure?.let { platform.showMessage(it.message()) }
+                if (handler.deviceDiscovery == DeviceDiscovery.List) refreshDevices()
+            }
+        }
+    }
+
+    private fun updateChooser(update: MainDialog.DeviceChooser.() -> MainDialog.DeviceChooser) {
+        (dialog as? MainDialog.DeviceChooser)?.let { dialog = it.update() }
+    }
+
+    // Manual ADB connection (Android).
+
+    private fun openAdbConnect(then: suspend () -> Unit) {
+        afterConnect = then
+        dialog = MainDialog.AdbConnect(
+            host = settings.currentAdbHost(),
+            port = settings.currentAdbPort(),
+        )
+        discoverNearby()
+    }
+
+    /** Searches the local network for TVs advertising wireless debugging. */
+    fun discoverNearby() {
+        val manual = handler as? ManualAdbHandler ?: return
+        viewModelScope.launch {
+            updateAdb { copy(isSearching = true) }
+            val devices = runCatching { manual.discoverNearby() }.getOrDefault(emptyList())
+            updateAdb { copy(isSearching = false, nearby = devices) }
+        }
+    }
+
+    private fun updateAdb(update: MainDialog.AdbConnect.() -> MainDialog.AdbConnect) {
+        (dialog as? MainDialog.AdbConnect)?.let { dialog = it.update() }
+    }
+}
+
+/** Whether the handler connects to a manually entered ADB endpoint. */
+private fun CantaHandler.isManualAdb(): Boolean =
+    this is ManualAdbHandler && backend == PrivilegeBackend.ADB

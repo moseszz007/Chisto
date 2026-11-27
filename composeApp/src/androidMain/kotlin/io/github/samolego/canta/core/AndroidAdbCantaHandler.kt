@@ -1,0 +1,185 @@
+package io.github.samolego.canta.core
+
+import android.content.Context
+import dadb.AdbKeyPair
+import dadb.Dadb
+import io.github.samolego.canta.core.adb.AdbCantaHandler
+import io.github.samolego.canta.data.install.APK_SET_DIR
+import io.github.samolego.canta.data.install.ApkEntry
+import io.github.samolego.canta.data.install.ApkInstallResult
+import io.github.samolego.canta.data.install.InstallOptions
+import io.github.samolego.canta.util.LogUtils
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import java.io.File
+
+/**
+ * [CantaHandler] for another device reached over ADB on the local network
+ * (a TV, a box, a phone). No Shizuku and no root is needed on the target:
+ * Canta connects with dadb, pushes the helper APK to `/data/local/tmp` and
+ * runs it in the device shell.
+ *
+ * The user enters the address in [MainDialog.AdbConnect]; the first
+ * connection shows the usual "Allow USB debugging?" prompt on the target.
+ *
+ * `adb pair` (Android 11+ wireless debugging with a code) is not implemented:
+ * the target must expose network ADB (usually port 5555) or be paired first.
+ */
+class AndroidAdbCantaHandler(
+    private val context: Context,
+    private val dadbTransport: DadbTransport,
+) : AdbCantaHandler(dadbTransport), ManualAdbHandler {
+
+    private companion object {
+        const val TAG = "AndroidAdbCantaHandler"
+        const val CONNECT_TIMEOUT_MS = 8_000
+        const val SOCKET_TIMEOUT_MS = 20_000
+        /** Refuse absurd files instead of trying to buffer them in memory. */
+        const val MAX_APK_BYTES = 300L * 1024 * 1024
+        /** Regular file, rw-r--r--; adbd expects the file type bits. */
+        const val FILE_MODE = 0x8000 or 0b110_100_100
+    }
+
+    private val keyDirectory = File(context.filesDir, "adb")
+
+    private val mutex = Mutex()
+
+    @Volatile
+    private var connected = false
+
+    override val backend: PrivilegeBackend
+        get() = PrivilegeBackend.ADB
+
+    override val isConnected: Boolean
+        get() = connected
+
+    override val deviceDiscovery: DeviceDiscovery
+        get() = DeviceDiscovery.Manual
+
+    override val privilegeStatus: PrivilegeStatus
+        get() = if (connected) PrivilegeStatus.ACTIVE else PrivilegeStatus.NOT_AUTHORIZED
+
+    override suspend fun connectToEndpoint(host: String, port: Int): Boolean =
+        withContext(Dispatchers.IO) {
+            mutex.withLock {
+                connectLocked(host, port)
+            }
+        }
+
+    private suspend fun connectLocked(host: String, port: Int): Boolean {
+        lastConnectionFailure = null
+        disconnectLocked()
+
+        val candidate = try {
+            Dadb.create(
+                host,
+                port,
+                keyPair(),
+                CONNECT_TIMEOUT_MS,
+                SOCKET_TIMEOUT_MS,
+            )
+        } catch (e: Exception) {
+            LogUtils.e(TAG, "Could not reach $host:$port", e)
+            lastConnectionFailure = DeviceConnectionFailure.Unknown(e.message ?: e.toString())
+            return false
+        }
+
+        try {
+            // Fails when the device hasn't authorized this key yet or is unreachable.
+            candidate.shell("echo ok")
+        } catch (e: Exception) {
+            LogUtils.e(TAG, "ADB handshake with $host:$port failed", e)
+            lastConnectionFailure = DeviceConnectionFailure.Unknown(e.message ?: e.toString())
+            runCatching { candidate.close() }
+            return false
+        }
+
+        dadbTransport.connection = candidate
+        if (!onConnected()) {
+            runCatching { candidate.close() }
+            dadbTransport.connection = null
+            return false
+        }
+        connected = true
+        LogUtils.i(TAG, "Connected over ADB to $host:$port")
+        return true
+    }
+
+    override suspend fun disconnectEndpoint() = withContext(Dispatchers.IO) {
+        mutex.withLock { disconnectLocked() }
+    }
+
+    override suspend fun discoverNearby(): List<CantaDevice> = discoverAdbEndpoints(context)
+
+    private fun disconnectLocked() {
+        dadbTransport.connection?.let { runCatching { it.close() } }
+        dadbTransport.connection = null
+        connected = false
+    }
+
+    /** APKs imported through the file picker are installed with `pm install`. */
+    override val supportsApkInstall: Boolean = true
+
+    override fun installApks(
+        entries: List<ApkEntry>,
+        options: InstallOptions,
+    ): Flow<ApkInstallResult> = if (!isConnected) {
+        emptyFlow()
+    } else {
+        flow {
+            for (entry in entries) emit(installOne(entry, options))
+        }.flowOn(Dispatchers.IO)
+    }
+
+    private suspend fun installOne(entry: ApkEntry, options: InstallOptions): ApkInstallResult {
+        val safeId = File(entry.id).name
+        val file = File(File(context.filesDir, APK_SET_DIR), safeId)
+        if (safeId != entry.id || !file.isFile) {
+            return ApkInstallResult(entry, success = false, message = "APK file is missing")
+        }
+        if (file.length() > MAX_APK_BYTES) {
+            return ApkInstallResult(entry, success = false, message = "APK is too large")
+        }
+        val remote = "/data/local/tmp/canta-install-${System.currentTimeMillis()}.apk"
+        return try {
+            transport.push(file.readBytes(), remote, FILE_MODE)
+            val flags = buildString {
+                if (options.replace) append("-r ")
+                if (options.allowDowngrade) append("-d ")
+                if (options.grantPermissions) append("-g ")
+            }
+            val result = transport.shell("pm install $flags--user $selectedUserId $remote")
+            val output = (result.stdout + "\n" + result.stderr).trim()
+            val success = result.exitCode == 0 && !output.contains("Failure", ignoreCase = true)
+            ApkInstallResult(
+                entry = entry,
+                success = success,
+                message = if (success) "" else output.take(300).ifBlank {
+                    "pm install exited with ${result.exitCode}"
+                },
+            )
+        } catch (e: Exception) {
+            LogUtils.e(TAG, "Could not install '${entry.name}'", e)
+            ApkInstallResult(entry, success = false, message = e.message ?: e.toString())
+        } finally {
+            runCatching { transport.shell("rm -f $remote") }
+        }
+    }
+
+    /** The persisted ADB key pair, generated on first use. */
+    private fun keyPair(): AdbKeyPair {
+        val privateKey = File(keyDirectory, "adbkey")
+        val publicKey = File(keyDirectory, "adbkey.pub")
+        if (!privateKey.exists() || !publicKey.exists()) {
+            keyDirectory.mkdirs()
+            AdbKeyPair.generate(privateKey, publicKey)
+        }
+        return AdbKeyPair.read(privateKey, publicKey)
+    }
+}

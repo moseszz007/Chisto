@@ -2,11 +2,16 @@ package io.github.samolego.canta.ui.dialog
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -33,6 +38,8 @@ import io.github.samolego.canta.generated.resources.adb_host_field
 import io.github.samolego.canta.generated.resources.adb_nearby_hint
 import io.github.samolego.canta.generated.resources.adb_nearby_none
 import io.github.samolego.canta.generated.resources.adb_port_field
+import io.github.samolego.canta.generated.resources.adb_remove_device
+import io.github.samolego.canta.generated.resources.adb_saved_hint
 import io.github.samolego.canta.generated.resources.adb_search_nearby
 import io.github.samolego.canta.generated.resources.adb_searching
 import io.github.samolego.canta.generated.resources.backend_adb_hint
@@ -58,8 +65,10 @@ fun AdbConnectDialog(
     error: String?,
     nearby: List<CantaDevice> = emptyList(),
     isSearching: Boolean = false,
+    saved: List<CantaDevice> = emptyList(),
     onConnect: (host: String, port: Int) -> Unit,
     onSearch: () -> Unit = {},
+    onRemoveSaved: (CantaDevice) -> Unit = {},
     onDismiss: () -> Unit,
 ) {
     var address by remember(host) { mutableStateOf(host) }
@@ -105,6 +114,34 @@ fun AdbConnectDialog(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(bottom = 12.dp),
         )
+
+        if (saved.isNotEmpty()) {
+            Text(
+                text = stringResource(Res.string.adb_saved_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(bottom = 4.dp),
+            )
+            saved.forEach { device ->
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    TextButton(
+                        enabled = !isConnecting,
+                        onClick = { connectTo(device) },
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Text(
+                            text = device.detail?.let { "${device.displayName} ($it)" } ?: device.displayName,
+                        )
+                    }
+                    IconButton(enabled = !isConnecting, onClick = { onRemoveSaved(device) }) {
+                        Icon(
+                            imageVector = Icons.Default.Delete,
+                            contentDescription = stringResource(Res.string.adb_remove_device),
+                        )
+                    }
+                }
+            }
+        }
 
         if (nearby.isNotEmpty()) {
             Text(

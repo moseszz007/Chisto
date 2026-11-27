@@ -66,6 +66,8 @@ import io.github.samolego.canta.generated.resources.backend_adb
 import io.github.samolego.canta.generated.resources.backend_adb_hint
 import io.github.samolego.canta.generated.resources.backend_adb_host
 import io.github.samolego.canta.generated.resources.backend_adb_host_description
+import io.github.samolego.canta.generated.resources.adb_switch_device
+import io.github.samolego.canta.generated.resources.adb_switch_device_description
 import io.github.samolego.canta.generated.resources.backend_adb_port
 import io.github.samolego.canta.generated.resources.backend_adb_port_description
 import io.github.samolego.canta.generated.resources.backend_restart_notice
@@ -112,6 +114,7 @@ fun SettingsScreen(
     onUserSelected: (Int) -> Unit = {},
     restorePoint: RestorePoint? = null,
     onUndoLastAction: () -> Unit = {},
+    onSwitchAdbDevice: (() -> Unit)? = null,
 ) {
     val autoUpdateBloatList by settingsViewModel.autoUpdateBloatList.collectAsStateWithLifecycle()
     val confirmBeforeUninstall by settingsViewModel.confirmBeforeUninstall.collectAsStateWithLifecycle()
@@ -173,6 +176,14 @@ fun SettingsScreen(
                             settingsViewModel.saveAdbEndpoint(adbHost, raw.toIntOrNull() ?: adbPort)
                         },
                     )
+                    if (onSwitchAdbDevice != null) {
+                        SettingsItem(
+                            title = stringResource(Res.string.adb_switch_device),
+                            description = stringResource(Res.string.adb_switch_device_description),
+                            icon = Icons.Default.Wifi,
+                            onClick = onSwitchAdbDevice,
+                        )
+                    }
                     Text(
                         text = stringResource(Res.string.backend_adb_hint),
                         style = MaterialTheme.typography.bodySmall,

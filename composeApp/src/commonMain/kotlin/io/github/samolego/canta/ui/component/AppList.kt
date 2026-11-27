@@ -28,6 +28,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.SearchOff
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -133,26 +134,30 @@ fun AppList(
             
             // Derived from the selection, and scoped to the visible apps, so it
             // stays in sync and never clears selections on the other tab.
-            val visiblePackages = appList.map { it.packageName }
+            // Select-all never picks apps the UI marks unsafe unless the user allowed it.
+            val selectablePackages = appList
+                .filter { it.badgeInfo != AppBadgeInfo.UNSAFE || allowUnsafeUninstalls }
+                .map { it.packageName }
 
-            val selectAllEnabled = enableSelectAll || appType != AppsType.INSTALLED
-            val allSelected = visiblePackages.isNotEmpty() &&
-                visiblePackages.all { it in appListModel.selectedApps }
+            val allSelected = selectablePackages.isNotEmpty() &&
+                selectablePackages.all { it in appListModel.selectedApps }
 
-            // Добавляем быстрые фильтры для Android TV
+            fun setAllSelected(selectAll: Boolean) {
+                if (selectAll) {
+                    appListModel.selectedApps.addAll(selectablePackages)
+                } else {
+                    selectablePackages.forEach { appListModel.selectedApps.remove(it) }
+                }
+            }
+
             if (isAndroidTV) {
                 QuickFiltersRow(
                     appListModel = appListModel,
-                    selectAllEnabled = selectAllEnabled,
                     checked = allSelected,
-                    onSelectAll = { selectAll ->
-                        if (selectAll) {
-                            appListModel.selectedApps.addAll(visiblePackages)
-                        } else {
-                            visiblePackages.forEach { appListModel.selectedApps.remove(it) }
-                        }
-                    },
+                    onSelectAll = ::setAllSelected,
                 )
+            } else if (selectablePackages.isNotEmpty()) {
+                SelectAllRow(checked = allSelected, onCheckedChange = ::setAllSelected)
             }
             
             if (selectedAppList.isNotEmpty()) {
@@ -284,7 +289,6 @@ fun AppList(
 @Composable
 fun QuickFiltersRow(
     appListModel: AppListViewModel,
-    selectAllEnabled: Boolean,
     checked: Boolean,
     onSelectAll: (Boolean) -> Unit,
 ) {
@@ -322,12 +326,31 @@ fun QuickFiltersRow(
         )
 
         // Кнопка "Выбрать все" / "Снять выбор" — справа от быстрых фильтров.
-        if (selectAllEnabled) {
-            SelectAllButton(
-                checked = checked,
-                onToggle = { onSelectAll(!checked) },
-            )
-        }
+        SelectAllButton(
+            checked = checked,
+            onToggle = { onSelectAll(!checked) },
+        )
+    }
+}
+
+/** Checkbox version of "Select all" for phones/tablets. */
+@Composable
+fun SelectAllRow(
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Checkbox(checked = checked, onCheckedChange = onCheckedChange)
+        Text(
+            text = stringResource(Res.string.select_all),
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.padding(start = 8.dp),
+        )
     }
 }
 

@@ -55,6 +55,9 @@ class AdbHelper(
     /** Whether the helper on the device is verified to match the bundled one. */
     private var installed = false
 
+    /** Forces a helper checksum verification on the next command (new device/reconnect). */
+    suspend fun resetInstallState() = installMutex.withLock { installed = false }
+
     /**
      * Whether the device runs an Android version the helper supports
      * ([AdbHelperArtifact.MIN_SDK]). A version that can't be read is let

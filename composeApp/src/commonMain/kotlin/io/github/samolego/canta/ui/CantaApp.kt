@@ -155,6 +155,7 @@ private fun CantaNavigation(deps: CantaAppDependencies, closeApp: () -> Unit) {
                             appListViewModel.loadApps()
                         }
                     },
+                    onSwitchAdbDevice = mainViewModel::switchAdbDevice,
                     onVersionTap = {
                         versionTapCounter += 1
                         coroutineScope.launch {

@@ -38,6 +38,16 @@ data class AppSettingsProto(
     @ProtoNumber(13) val adbPort: Int = 0,
     /** Uninstall instead of disabling installed apps (the safer default is to disable). */
     @ProtoNumber(14) val useUninstall: Boolean = false,
+    /** ADB endpoints the user connected to successfully. */
+    @ProtoNumber(15) val savedAdbDevices: List<SavedAdbDeviceProto> = emptyList(),
+)
+
+@Serializable
+data class SavedAdbDeviceProto(
+    @ProtoNumber(1) val host: String = "",
+    @ProtoNumber(2) val port: Int = 0,
+    /** Optional device name (model or mDNS service name). */
+    @ProtoNumber(3) val name: String = "",
 )
 
 @Serializable

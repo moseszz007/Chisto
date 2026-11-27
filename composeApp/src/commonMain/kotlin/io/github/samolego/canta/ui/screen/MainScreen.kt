@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.samolego.canta.core.CantaHandler
 import io.github.samolego.canta.core.CantaPlatform
+import io.github.samolego.canta.data.app.AppBadgeInfo
 import io.github.samolego.canta.data.app.Filter
 import io.github.samolego.canta.generated.resources.Res
 import io.github.samolego.canta.generated.resources.disable
@@ -85,8 +86,12 @@ fun MainScreen(
         // tabs. The first emission is skipped: returning from the Presets screen
         // recomposes MainScreen, and an applied preset populates the selection
         // just before that navigation.
-        snapshotFlow { pagerState.currentPage }.drop(1).collect {
-            appListViewModel.selectedFilter = Filter.any
+        snapshotFlow { pagerState.currentPage }.drop(1).collect { page ->
+            appListViewModel.selectedFilter = if (AppsType.entries[page] == AppsType.INSTALLED) {
+                Filter.fromBadgeInfo(AppBadgeInfo.RECOMMENDED)
+            } else {
+                Filter.any
+            }
             appListViewModel.selectedApps.clear()
         }
     }
@@ -254,8 +259,10 @@ private fun MainDialogs(
             error = dialog.error,
             nearby = dialog.nearby,
             isSearching = dialog.isSearching,
+            saved = dialog.saved,
             onConnect = mainViewModel::connectAdb,
             onSearch = mainViewModel::discoverNearby,
+            onRemoveSaved = mainViewModel::removeSavedDevice,
             onDismiss = mainViewModel::dismissDialog,
         )
         is MainDialog.TvPlan -> TvPlanDialog(

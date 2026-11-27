@@ -212,6 +212,7 @@
     <string name="adb_connect">Подключиться</string>
     <string name="adb_connecting">Подключение…</string>
     <string name="adb_connect_failed">Не удалось подключиться: %1$s</string>
+    <string name="adb_connected">Подключено</string>
     <string name="adb_host_field">IP-адрес или хост</string>
     <string name="adb_port_field">Порт</string>
     <string name="adb_search_nearby">Найти рядом</string>

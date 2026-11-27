@@ -128,6 +128,7 @@ fun SettingsTextItem(
     description: String? = null,
     icon: ImageVector? = null,
     keyboardType: KeyboardType = KeyboardType.Text,
+    onValueChange: ((String) -> Unit)? = null,
 ) {
     var value by remember(storedValue) { mutableStateOf(storedValue) }
     val commit = { if (value != storedValue) onCommit(value.trim()) }
@@ -158,7 +159,10 @@ fun SettingsTextItem(
             }
             OutlinedTextField(
                 value = value,
-                onValueChange = { value = it },
+                onValueChange = {
+                    value = it
+                    onValueChange?.invoke(it)
+                },
                 modifier = Modifier.fillMaxWidth().onFocusChanged { if (!it.isFocused) commit() },
                 keyboardOptions = KeyboardOptions(keyboardType = keyboardType, imeAction = ImeAction.Done),
                 keyboardActions = KeyboardActions(onDone = { commit() }),

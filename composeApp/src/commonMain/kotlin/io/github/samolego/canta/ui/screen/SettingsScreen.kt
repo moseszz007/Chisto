@@ -25,6 +25,7 @@ import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Update
 import androidx.compose.material.icons.filled.Wifi
+import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
@@ -66,6 +67,7 @@ import io.github.samolego.canta.generated.resources.backend_adb
 import io.github.samolego.canta.generated.resources.backend_adb_hint
 import io.github.samolego.canta.generated.resources.backend_adb_host
 import io.github.samolego.canta.generated.resources.backend_adb_host_description
+import io.github.samolego.canta.generated.resources.adb_connect
 import io.github.samolego.canta.generated.resources.adb_switch_device
 import io.github.samolego.canta.generated.resources.adb_switch_device_description
 import io.github.samolego.canta.generated.resources.backend_adb_port
@@ -115,6 +117,7 @@ fun SettingsScreen(
     restorePoint: RestorePoint? = null,
     onUndoLastAction: () -> Unit = {},
     onSwitchAdbDevice: (() -> Unit)? = null,
+    onConnectAdb: ((host: String, port: Int) -> Unit)? = null,
 ) {
     val autoUpdateBloatList by settingsViewModel.autoUpdateBloatList.collectAsStateWithLifecycle()
     val confirmBeforeUninstall by settingsViewModel.confirmBeforeUninstall.collectAsStateWithLifecycle()
@@ -126,6 +129,9 @@ fun SettingsScreen(
     val backend by settingsViewModel.backend.collectAsStateWithLifecycle()
     val adbHost by settingsViewModel.adbHost.collectAsStateWithLifecycle()
     val adbPort by settingsViewModel.adbPort.collectAsStateWithLifecycle()
+    // Mirrors the text fields so the Connect button sees the address before focus is lost.
+    var adbHostInput by remember(adbHost) { mutableStateOf(adbHost) }
+    var adbPortInput by remember(adbPort) { mutableStateOf(adbPort.toString()) }
     var advancedSettingsExpanded by rememberSaveable { mutableStateOf(false) }
     val authRequiredTitle = stringResource(Res.string.auth_required)
     val authRequiredSubtitle = stringResource(Res.string.auth_required_description)
@@ -164,6 +170,7 @@ fun SettingsScreen(
                         icon = Icons.Default.Wifi,
                         keyboardType = KeyboardType.Uri,
                         storedValue = adbHost,
+                        onValueChange = { adbHostInput = it },
                         onCommit = { host -> settingsViewModel.saveAdbEndpoint(host, adbPort) },
                     )
                     SettingsTextItem(
@@ -172,10 +179,27 @@ fun SettingsScreen(
                         icon = Icons.Default.Numbers,
                         keyboardType = KeyboardType.Number,
                         storedValue = adbPort.toString(),
+                        onValueChange = { adbPortInput = it },
                         onCommit = { raw ->
                             settingsViewModel.saveAdbEndpoint(adbHost, raw.toIntOrNull() ?: adbPort)
                         },
                     )
+                    if (onConnectAdb != null) {
+                        Button(
+                            onClick = {
+                                onConnectAdb(
+                                    adbHostInput.trim(),
+                                    adbPortInput.trim().toIntOrNull() ?: adbPort,
+                                )
+                            },
+                            enabled = adbHostInput.isNotBlank(),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 4.dp),
+                        ) {
+                            Text(stringResource(Res.string.adb_connect))
+                        }
+                    }
                     if (onSwitchAdbDevice != null) {
                         SettingsItem(
                             title = stringResource(Res.string.adb_switch_device),

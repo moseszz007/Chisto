@@ -21,6 +21,8 @@ import io.github.samolego.canta.data.restore.RestorePointStore
 import io.github.samolego.canta.data.tv.TvProfileRepository
 import io.github.samolego.canta.generated.resources.Res
 import io.github.samolego.canta.generated.resources.action_failed
+import io.github.samolego.canta.generated.resources.adb_connect_failed
+import io.github.samolego.canta.generated.resources.adb_connected
 import io.github.samolego.canta.generated.resources.auth_required
 import io.github.samolego.canta.generated.resources.auth_required_description
 import io.github.samolego.canta.generated.resources.cannot_uninstall_canta
@@ -175,10 +177,7 @@ class MainViewModel(
         val manual = handler as? ManualAdbHandler ?: return
         viewModelScope.launch {
             updateAdb { copy(isConnecting = true, error = null) }
-            val connected = runCatching { manual.connectToEndpoint(host, port) }.getOrElse { false }
-            if (connected) {
-                settings.setAdbEndpoint(host, port)
-                settings.addSavedAdbDevice(host, port)
+            if (connectAndRemember(manual, host, port)) {
                 val action = afterConnect
                 dismissDialog()
                 action?.invoke()
@@ -187,6 +186,36 @@ class MainViewModel(
                 updateAdb { copy(isConnecting = false, error = reason) }
             }
         }
+    }
+
+    /** Connects from the Settings fields, without the address dialog. */
+    fun connectAdbFromSettings(host: String, port: Int) {
+        val manual = handler as? ManualAdbHandler ?: return
+        val cleanHost = host.trim()
+        if (cleanHost.isEmpty()) return
+        viewModelScope.launch {
+            if (connectAndRemember(manual, cleanHost, port)) {
+                appList.selectedApps.clear()
+                appList.loadApps()
+                platform.showMessage(getString(Res.string.adb_connected))
+            } else {
+                platform.showMessage(
+                    getString(
+                        Res.string.adb_connect_failed,
+                        handler.lastConnectionFailure?.message().orEmpty(),
+                    )
+                )
+            }
+        }
+    }
+
+    /** Connects, remembers the endpoint and the device model name read over ADB. */
+    private suspend fun connectAndRemember(manual: ManualAdbHandler, host: String, port: Int): Boolean {
+        val connected = runCatching { manual.connectToEndpoint(host, port) }.getOrElse { false }
+        if (!connected) return false
+        settings.setAdbEndpoint(host, port)
+        settings.addSavedAdbDevice(host, port, handler.deviceProperties().displayName())
+        return true
     }
 
     /** Disconnects and opens the ADB dialog so another saved/discovered device can be chosen. */
@@ -395,10 +424,11 @@ class MainViewModel(
             host = settings.currentAdbHost(),
             port = settings.currentAdbPort(),
             saved = settings.currentSavedAdbDevices().map { saved ->
+                val address = "${saved.host}:${saved.port.takeIf { it > 0 } ?: DEFAULT_ADB_PORT}"
                 CantaDevice(
-                    id = "${saved.host}:${saved.port.takeIf { it > 0 } ?: DEFAULT_ADB_PORT}",
-                    displayName = saved.name.ifBlank { saved.host },
-                    detail = "${saved.host}:${saved.port.takeIf { it > 0 } ?: DEFAULT_ADB_PORT}",
+                    id = address,
+                    displayName = saved.name.ifBlank { address },
+                    detail = address.takeIf { saved.name.isNotBlank() },
                 )
             },
         )
@@ -423,3 +453,15 @@ class MainViewModel(
 /** Whether the handler connects to a manually entered ADB endpoint. */
 private fun CantaHandler.isManualAdb(): Boolean =
     this is ManualAdbHandler && backend == PrivilegeBackend.ADB
+
+/** "Brand Model" from `getprop`, falling back to the product name. */
+private fun Map<String, String>.displayName(): String {
+    val brand = this["brand"].orEmpty().trim()
+    val model = this["model"].orEmpty().trim()
+    val name = this["name"].orEmpty().trim()
+    return when {
+        model.isEmpty() -> name
+        brand.isEmpty() || model.startsWith(brand, ignoreCase = true) -> model
+        else -> "$brand $model"
+    }
+}

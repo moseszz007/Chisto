@@ -28,7 +28,10 @@ import kotlinx.serialization.KSerializer
  *
  * Every helper command acts on [userId].
  */
-class AdbHelper(private val transport: AdbTransport) {
+class AdbHelper(
+    private val transport: AdbTransport,
+    private val onConnectionLost: () -> Unit = {},
+) {
 
     companion object {
         private const val TAG = "AdbHelper"
@@ -83,6 +86,7 @@ class AdbHelper(private val transport: AdbTransport) {
             }
         } catch (e: Exception) {
             LogUtils.e(TAG, "Failed to install helper", e)
+            reportTransportFailure(e)
             false
         }
         installed
@@ -91,12 +95,17 @@ class AdbHelper(private val transport: AdbTransport) {
     /** The users and profiles on the device, or an empty list if they can't be read. */
     suspend fun users(): List<DeviceUser> =
         runCatching { parseUsers(transport.shell("pm list users").stdout) }
-            .onFailure { LogUtils.w(TAG, "Could not list users: $it") }
+            .onFailure {
+                LogUtils.w(TAG, "Could not list users: $it")
+                if (it is Exception) reportTransportFailure(it)
+            }
             .getOrDefault(emptyList())
 
     /** The id of the user in the foreground, or null if it can't be read. */
     suspend fun currentUserId(): Int? =
-        runCatching { transport.shell("am get-current-user").stdout.trim().toIntOrNull() }.getOrNull()
+        runCatching { transport.shell("am get-current-user").stdout.trim().toIntOrNull() }
+            .onFailure { if (it is Exception) reportTransportFailure(it) }
+            .getOrNull()
 
     /** All installed and uninstalled packages, or null if the helper failed. */
     suspend fun packages(): List<PackageDetails>? {
@@ -123,6 +132,7 @@ class AdbHelper(private val transport: AdbTransport) {
     }.catch { e ->
         LogUtils.e(TAG, "Helper icon stream failed", e)
         installMutex.withLock { installed = false }
+        if (e is Exception) reportTransportFailure(e)
     }
 
     /** Uninstalls [packageNames] for the user; one result per package, as each completes. */
@@ -161,6 +171,7 @@ class AdbHelper(private val transport: AdbTransport) {
             } catch (e: Exception) {
                 LogUtils.e(TAG, "Helper '$command' failed", e)
                 installMutex.withLock { installed = false }
+                reportTransportFailure(e)
             }
             pending.forEach { emit(failed(it, "No result from helper")) }
         }
@@ -169,23 +180,34 @@ class AdbHelper(private val transport: AdbTransport) {
     private fun failed(packageName: String, message: String) =
         OperationResult(packageName, success = false, status = OperationResult.STATUS_NO_RESULT, message = message)
 
+    /** A transport failure (not a command result) usually means the ADB connection dropped. */
+    private fun reportTransportFailure(e: Exception) {
+        if (e !is ShellCommandException) onConnectionLost()
+    }
+
     private fun helperCommand(command: String) =
         "CLASSPATH=$REMOTE_PATH app_process /system/bin $MAIN_CLASS --user $userId $command"
 
     private suspend fun <T> runCommand(command: String, serializer: KSerializer<T>): T? {
         if (!ensureInstalled()) return null
+        val result = try {
+            transport.shell(helperCommand(command))
+        } catch (e: Exception) {
+            LogUtils.e(TAG, "Helper '$command' failed", e)
+            reportTransportFailure(e)
+            return null
+        }
+        if (result.exitCode != 0) {
+            LogUtils.w(TAG, "Helper '$command' exited with ${result.exitCode}: ${result.stderr.take(500)}")
+            // Possibly deleted or replaced behind our back; re-verify next time.
+            installMutex.withLock { installed = false }
+            return null
+        }
         return try {
-            val result = transport.shell(helperCommand(command))
-            if (result.exitCode != 0) {
-                LogUtils.w(TAG, "Helper '$command' exited with ${result.exitCode}: ${result.stderr.take(500)}")
-                // Possibly deleted or replaced behind our back; re-verify next time.
-                installMutex.withLock { installed = false }
-                return null
-            }
             // The message is the last line; some devices print linker warnings first.
             HelperFraming.decodeLine(serializer, result.stdout.lineSequence().last { it.isNotBlank() })
         } catch (e: Exception) {
-            LogUtils.e(TAG, "Helper '$command' failed", e)
+            LogUtils.e(TAG, "Helper '$command' returned unreadable output", e)
             null
         }
     }

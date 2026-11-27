@@ -43,6 +43,13 @@ class DesktopCantaHandler private constructor(
     override val isConnected: Boolean
         get() = dadbTransport.connection != null
 
+    override fun handleConnectionLost() {
+        val old = dadbTransport.connection ?: return
+        dadbTransport.connection = null
+        runCatching { old.close() }
+        LogUtils.w(TAG, "ADB connection lost; select the device again")
+    }
+
     override val deviceDiscovery: DeviceDiscovery
         get() = DeviceDiscovery.List
 

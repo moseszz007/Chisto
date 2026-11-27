@@ -266,6 +266,11 @@
         name="backend_adb_pairing_hint"
     >If the device only offers wireless debugging with a pairing code, pair it with a computer first or enable network ADB on port 5555.</string>
 
+    <!-- Main screen -->
+    <string name="app_subtitle">App manager</string>
+    <string name="empty_state_title">Nothing found</string>
+    <string name="empty_state_description">Change the filter or the search query.</string>
+
     <!-- ADB connection dialog -->
     <string name="adb_connect_title">Connect over ADB</string>
     <string name="adb_connect_description">Enter the address of the device you want to manage.</string>

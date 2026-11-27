@@ -206,6 +206,11 @@
     <string name="backend_adb_hint">Включите сетевую отладку (ADB) на целевом устройстве. При первом подключении на его экране появится запрос авторизации — примите его.</string>
     <string name="backend_adb_pairing_hint">Если устройство предлагает только отладку по Wi-Fi с кодом сопряжения, сначала сопрягите его с компьютером или включите сетевой ADB на порту 5555.</string>
 
+    <!-- Главный экран -->
+    <string name="app_subtitle">Управление приложениями</string>
+    <string name="empty_state_title">Ничего не найдено</string>
+    <string name="empty_state_description">Измените фильтр или поисковый запрос.</string>
+
     <!-- Подключение по ADB -->
     <string name="adb_connect_title">Подключение по ADB</string>
     <string name="adb_connect_description">Введите адрес устройства, которым хотите управлять.</string>

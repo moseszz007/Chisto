@@ -59,6 +59,8 @@ abstract class AdbCantaHandler(protected val transport: AdbTransport) : CantaHan
     protected suspend fun onConnected(preserveUserId: Boolean = false): Boolean {
         packages = emptyMap()
         devicePropertiesCache = null
+        // A different device (or a restarted adbd) may not have the helper.
+        helper.resetInstallState()
         if (!preserveUserId) helper.userId = helper.currentUserId() ?: 0
         lastConnectionFailure = when {
             !helper.supportsDevice() -> DeviceConnectionFailure.UnsupportedAndroidVersion

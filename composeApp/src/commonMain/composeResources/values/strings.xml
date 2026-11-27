@@ -277,6 +277,10 @@
     <string name="adb_search_nearby">Search nearby</string>
     <string name="adb_searching">Searching…</string>
     <string name="adb_nearby_hint">Found on this network:</string>
+    <string name="adb_saved_hint">Saved devices (tap to connect):</string>
+    <string name="adb_remove_device">Remove device</string>
+    <string name="adb_switch_device">Connect to another device</string>
+    <string name="adb_switch_device_description">Saved and discovered ADB devices, or enter a new address.</string>
     <string
         name="adb_nearby_none"
     >No TVs found. Make sure the TV is on the same Wi-Fi with network debugging on, or enter its address below.</string>

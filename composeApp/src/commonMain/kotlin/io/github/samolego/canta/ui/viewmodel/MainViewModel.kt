@@ -61,9 +61,11 @@ sealed interface MainDialog {
         val port: Int = DEFAULT_ADB_PORT,
         val isConnecting: Boolean = false,
         val error: String? = null,
-        /** TVs found over mDNS on the local network. */
+        /** TVs found over mDNS or the local subnet scan. */
         val nearby: List<CantaDevice> = emptyList(),
         val isSearching: Boolean = false,
+        /** Endpoints the user connected to before. */
+        val saved: List<CantaDevice> = emptyList(),
     ) : MainDialog
 
     /** The Clean Your TV plan for the connected TV, ready to review and apply. */
@@ -176,6 +178,7 @@ class MainViewModel(
             val connected = runCatching { manual.connectToEndpoint(host, port) }.getOrElse { false }
             if (connected) {
                 settings.setAdbEndpoint(host, port)
+                settings.addSavedAdbDevice(host, port)
                 val action = afterConnect
                 dismissDialog()
                 action?.invoke()
@@ -183,6 +186,26 @@ class MainViewModel(
                 val reason = handler.lastConnectionFailure?.message().orEmpty()
                 updateAdb { copy(isConnecting = false, error = reason) }
             }
+        }
+    }
+
+    /** Disconnects and opens the ADB dialog so another saved/discovered device can be chosen. */
+    fun switchAdbDevice() {
+        val manual = handler as? ManualAdbHandler ?: return
+        viewModelScope.launch {
+            runCatching { manual.disconnectEndpoint() }
+            appList.selectedApps.clear()
+            appList.loadApps()
+            openAdbConnect { appList.loadApps() }
+        }
+    }
+
+    fun removeSavedDevice(device: CantaDevice) {
+        val host = device.id.substringBeforeLast(':')
+        val port = device.id.substringAfterLast(':').toIntOrNull() ?: DEFAULT_ADB_PORT
+        viewModelScope.launch {
+            settings.removeSavedAdbDevice(host, port)
+            updateAdb { copy(saved = saved.filterNot { it.id == device.id }) }
         }
     }
 
@@ -371,6 +394,13 @@ class MainViewModel(
         dialog = MainDialog.AdbConnect(
             host = settings.currentAdbHost(),
             port = settings.currentAdbPort(),
+            saved = settings.currentSavedAdbDevices().map { saved ->
+                CantaDevice(
+                    id = "${saved.host}:${saved.port.takeIf { it > 0 } ?: DEFAULT_ADB_PORT}",
+                    displayName = saved.name.ifBlank { saved.host },
+                    detail = "${saved.host}:${saved.port.takeIf { it > 0 } ?: DEFAULT_ADB_PORT}",
+                )
+            },
         )
         discoverNearby()
     }

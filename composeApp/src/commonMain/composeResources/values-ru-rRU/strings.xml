@@ -217,6 +217,10 @@
     <string name="adb_search_nearby">Найти рядом</string>
     <string name="adb_searching">Поиск…</string>
     <string name="adb_nearby_hint">Найдено в этой сети:</string>
+    <string name="adb_saved_hint">Сохранённые устройства (нажмите, чтобы подключиться):</string>
+    <string name="adb_remove_device">Удалить устройство</string>
+    <string name="adb_switch_device">Подключиться к другому устройству</string>
+    <string name="adb_switch_device_description">Сохранённые и найденные устройства ADB или ввод нового адреса.</string>
     <string name="adb_nearby_none">Телевизоры не найдены. Убедитесь, что ТВ в той же сети Wi-Fi и с включённой сетевой отладкой, или введите его адрес ниже.</string>
 
     <!-- Root -->

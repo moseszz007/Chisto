@@ -11,7 +11,9 @@ import io.github.samolego.canta.data.install.ApkInstallResult
 import io.github.samolego.canta.data.install.InstallOptions
 import io.github.samolego.canta.util.LogUtils
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.GlobalScope
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
@@ -54,6 +56,16 @@ class AndroidAdbCantaHandler(
     @Volatile
     private var connected = false
 
+    @Volatile
+    private var lastHost: String? = null
+
+    @Volatile
+    private var lastPort: Int = 0
+
+    init {
+        dadbTransport.reconnect = { reconnectInternal() }
+    }
+
     override val backend: PrivilegeBackend
         get() = PrivilegeBackend.ADB
 
@@ -66,8 +78,13 @@ class AndroidAdbCantaHandler(
         val old = dadbTransport.connection
         dadbTransport.connection = null
         runCatching { old?.close() }
-        lastConnectionFailure = DeviceConnectionFailure.Unknown("ADB connection lost")
+        if (lastConnectionFailure == null) {
+            lastConnectionFailure = DeviceConnectionFailure.Unknown("ADB connection lost")
+        }
         LogUtils.w(TAG, "ADB connection lost; reconnect to continue")
+        if (lastHost != null) {
+            GlobalScope.launch(Dispatchers.IO) { reconnectInternal() }
+        }
     }
 
     override val deviceDiscovery: DeviceDiscovery
@@ -83,7 +100,7 @@ class AndroidAdbCantaHandler(
             }
         }
 
-    private suspend fun connectLocked(host: String, port: Int): Boolean {
+    private suspend fun connectLocked(host: String, port: Int, preserveUserId: Boolean = false): Boolean {
         lastConnectionFailure = null
         disconnectLocked()
 
@@ -112,18 +129,34 @@ class AndroidAdbCantaHandler(
         }
 
         dadbTransport.connection = candidate
-        if (!onConnected()) {
+        if (!onConnected(preserveUserId = preserveUserId)) {
             runCatching { candidate.close() }
             dadbTransport.connection = null
             return false
         }
         connected = true
+        lastHost = host
+        lastPort = port
         LogUtils.i(TAG, "Connected over ADB to $host:$port")
         return true
     }
 
     override suspend fun disconnectEndpoint() = withContext(Dispatchers.IO) {
-        mutex.withLock { disconnectLocked() }
+        mutex.withLock {
+            lastHost = null
+            lastPort = 0
+            disconnectLocked()
+        }
+    }
+
+    private suspend fun reconnectInternal(): Boolean = withContext(Dispatchers.IO) {
+        mutex.withLock {
+            if (connected) return@withLock true
+            val host = lastHost ?: return@withLock false
+            val port = lastPort.takeIf { it > 0 } ?: return@withLock false
+            LogUtils.i(TAG, "Reconnecting ADB to $host:$port")
+            connectLocked(host, port, preserveUserId = true)
+        }
     }
 
     override suspend fun discoverNearby(): List<CantaDevice> = discoverAdbEndpoints(context)

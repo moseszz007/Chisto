@@ -53,12 +53,13 @@ abstract class AdbCantaHandler(protected val transport: AdbTransport) : CantaHan
      * Call once a device is connected: sets up the helper, without which
      * nothing works. Returns false (with [lastConnectionFailure] set) if the
      * device is too old for it or it can't be set up; the caller should then
-     * drop the connection. The managed user is reset to the device's current one.
+     * drop the connection. The managed user is reset to the device's current one
+     * unless [preserveUserId] is set (used by transparent reconnects).
      */
-    protected suspend fun onConnected(): Boolean {
+    protected suspend fun onConnected(preserveUserId: Boolean = false): Boolean {
         packages = emptyMap()
         devicePropertiesCache = null
-        helper.userId = helper.currentUserId() ?: 0
+        if (!preserveUserId) helper.userId = helper.currentUserId() ?: 0
         lastConnectionFailure = when {
             !helper.supportsDevice() -> DeviceConnectionFailure.UnsupportedAndroidVersion
             !helper.ensureInstalled() -> DeviceConnectionFailure.HelperUnavailable

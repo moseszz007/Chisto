@@ -273,7 +273,7 @@
 
     <!-- ADB connection dialog -->
     <string name="adb_connect_title">Connect over ADB</string>
-    <string name="adb_connect_description">Enter the address of the device you want to manage.</string>
+    <string name="adb_connect_description">Pick a saved device, search the network, or enter an address manually.</string>
     <string name="adb_connect">Connect</string>
     <string name="adb_connecting">Connecting…</string>
     <string name="adb_connect_failed">Could not connect: %1$s</string>
@@ -285,11 +285,23 @@
     <string name="adb_nearby_hint">Found on this network:</string>
     <string name="adb_saved_hint">Saved devices (tap to connect):</string>
     <string name="adb_remove_device">Remove device</string>
-    <string name="adb_switch_device">Connect to another device</string>
-    <string name="adb_switch_device_description">Saved and discovered ADB devices, or enter a new address.</string>
+    <string name="adb_switch_device">Connect to a device</string>
+    <string name="adb_switch_device_description">Saved devices, network search, or a new address.</string>
     <string
         name="adb_nearby_none"
     >No TVs found. Make sure the TV is on the same Wi-Fi with network debugging on, or enter its address below.</string>
+    <string name="devices">Devices</string>
+    <string name="device_connection_hint">Saved, nearby and manual ADB connections.</string>
+    <string name="device_connection_current">Current device</string>
+    <string name="adb_saved_title">Saved devices</string>
+    <string name="adb_nearby_title">Found on the network</string>
+    <string name="adb_manual_title">Manual connection</string>
+    <string name="adb_no_saved">No saved devices yet</string>
+    <string name="adb_switch_backend_title">Turn on ADB over Wi-Fi</string>
+    <string
+        name="adb_switch_backend_description"
+    >Connecting to TVs and other devices works over ADB. Switch the access method — Canta will restart.</string>
+    <string name="adb_switch_backend_action">Switch to ADB</string>
 
     <!-- Root setup dialog -->
     <string name="root_required">Root access required</string>

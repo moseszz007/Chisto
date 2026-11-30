@@ -213,7 +213,7 @@
 
     <!-- Подключение по ADB -->
     <string name="adb_connect_title">Подключение по ADB</string>
-    <string name="adb_connect_description">Введите адрес устройства, которым хотите управлять.</string>
+    <string name="adb_connect_description">Выберите сохранённое устройство, найдите его в сети или введите адрес вручную.</string>
     <string name="adb_connect">Подключиться</string>
     <string name="adb_connecting">Подключение…</string>
     <string name="adb_connect_failed">Не удалось подключиться: %1$s</string>
@@ -225,9 +225,19 @@
     <string name="adb_nearby_hint">Найдено в этой сети:</string>
     <string name="adb_saved_hint">Сохранённые устройства (нажмите, чтобы подключиться):</string>
     <string name="adb_remove_device">Удалить устройство</string>
-    <string name="adb_switch_device">Подключиться к другому устройству</string>
-    <string name="adb_switch_device_description">Сохранённые и найденные устройства ADB или ввод нового адреса.</string>
+    <string name="adb_switch_device">Подключиться к устройству</string>
+    <string name="adb_switch_device_description">Сохранённые устройства, поиск по сети или новый адрес.</string>
     <string name="adb_nearby_none">Телевизоры не найдены. Убедитесь, что ТВ в той же сети Wi-Fi и с включённой сетевой отладкой, или введите его адрес ниже.</string>
+    <string name="devices">Устройства</string>
+    <string name="device_connection_hint">Сохранённые, найденные и ручные подключения по ADB.</string>
+    <string name="device_connection_current">Текущее устройство</string>
+    <string name="adb_saved_title">Сохранённые устройства</string>
+    <string name="adb_nearby_title">Найдено в сети</string>
+    <string name="adb_manual_title">Ручное подключение</string>
+    <string name="adb_no_saved">Пока нет сохранённых устройств</string>
+    <string name="adb_switch_backend_title">Включите ADB по Wi-Fi</string>
+    <string name="adb_switch_backend_description">Подключение к ТВ и другим устройствам работает по ADB. Переключите способ доступа — Canta перезапустится.</string>
+    <string name="adb_switch_backend_action">Переключиться на ADB</string>
 
     <!-- Root -->
     <string name="root_required">Требуется доступ root</string>

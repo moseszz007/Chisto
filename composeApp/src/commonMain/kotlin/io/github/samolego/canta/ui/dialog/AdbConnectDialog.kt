@@ -1,19 +1,33 @@
 package io.github.samolego.canta.ui.dialog
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.DeleteOutline
+import androidx.compose.material.icons.filled.ErrorOutline
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Tv
+import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -25,6 +39,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.samolego.canta.core.CantaDevice
 import io.github.samolego.canta.core.DEFAULT_ADB_PORT
@@ -33,15 +48,19 @@ import io.github.samolego.canta.generated.resources.adb_connect
 import io.github.samolego.canta.generated.resources.adb_connect_description
 import io.github.samolego.canta.generated.resources.adb_connect_failed
 import io.github.samolego.canta.generated.resources.adb_connect_title
+import io.github.samolego.canta.generated.resources.adb_connected
 import io.github.samolego.canta.generated.resources.adb_connecting
 import io.github.samolego.canta.generated.resources.adb_host_field
-import io.github.samolego.canta.generated.resources.adb_nearby_hint
+import io.github.samolego.canta.generated.resources.adb_manual_title
 import io.github.samolego.canta.generated.resources.adb_nearby_none
+import io.github.samolego.canta.generated.resources.adb_nearby_title
+import io.github.samolego.canta.generated.resources.adb_no_saved
 import io.github.samolego.canta.generated.resources.adb_port_field
 import io.github.samolego.canta.generated.resources.adb_remove_device
-import io.github.samolego.canta.generated.resources.adb_saved_hint
+import io.github.samolego.canta.generated.resources.adb_saved_title
 import io.github.samolego.canta.generated.resources.adb_search_nearby
 import io.github.samolego.canta.generated.resources.adb_searching
+import io.github.samolego.canta.generated.resources.backend_adb
 import io.github.samolego.canta.generated.resources.backend_adb_hint
 import io.github.samolego.canta.generated.resources.backend_adb_pairing_hint
 import io.github.samolego.canta.generated.resources.close
@@ -50,12 +69,14 @@ import io.github.samolego.canta.ui.component.WIDE_DIALOG_WIDTH
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * Asks for the address of a device to reach over ADB, then connects.
+ * Picks a device to reach over ADB: a saved endpoint, one found on the local
+ * network, or a manually entered address.
  *
  * @param host initial address, e.g. the last one used.
  * @param port initial port, 5555 by default.
  * @param isConnecting true while [onConnect] is running; inputs are disabled.
  * @param error localized failure text to show, if the last attempt failed.
+ * @param isConnected whether Canta is already connected to a device over ADB.
  */
 @Composable
 fun AdbConnectDialog(
@@ -66,6 +87,7 @@ fun AdbConnectDialog(
     nearby: List<CantaDevice> = emptyList(),
     isSearching: Boolean = false,
     saved: List<CantaDevice> = emptyList(),
+    isConnected: Boolean = false,
     onConnect: (host: String, port: Int) -> Unit,
     onSearch: () -> Unit = {},
     onRemoveSaved: (CantaDevice) -> Unit = {},
@@ -93,122 +115,167 @@ fun AdbConnectDialog(
             TextButton(enabled = !isConnecting, onClick = onDismiss) {
                 Text(stringResource(Res.string.close))
             }
-            TextButton(enabled = !isSearching && !isConnecting, onClick = onSearch) {
-                Text(stringResource(if (isSearching) Res.string.adb_searching else Res.string.adb_search_nearby))
-            }
-            TextButton(
-                enabled = canConnect,
-                onClick = { parsedPort?.let { onConnect(address.trim(), it) } },
-            ) {
-                Text(
-                    stringResource(
-                        if (isConnecting) Res.string.adb_connecting else Res.string.adb_connect
-                    )
-                )
-            }
         },
     ) {
         Text(
             text = stringResource(Res.string.adb_connect_description),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(bottom = 12.dp),
+            modifier = Modifier.padding(bottom = 14.dp),
         )
 
-        if (saved.isNotEmpty()) {
-            Text(
-                text = stringResource(Res.string.adb_saved_hint),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(bottom = 4.dp),
-            )
-            saved.forEach { device ->
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    TextButton(
-                        enabled = !isConnecting,
-                        onClick = { connectTo(device) },
-                        modifier = Modifier.weight(1f),
-                    ) {
-                        Text(
-                            text = device.detail?.let { "${device.displayName} ($it)" } ?: device.displayName,
-                        )
-                    }
-                    IconButton(enabled = !isConnecting, onClick = { onRemoveSaved(device) }) {
-                        Icon(
-                            imageVector = Icons.Default.Delete,
-                            contentDescription = stringResource(Res.string.adb_remove_device),
-                        )
-                    }
-                }
+        ConnectionStatusCard(
+            isConnected = isConnected,
+            address = if (address.isBlank()) {
+                "—"
+            } else {
+                "${address.trim()}:${portText.trim().ifBlank { port.toString() }}"
+            },
+        )
+
+        Spacer(modifier = Modifier.height(14.dp))
+
+        FilledTonalButton(
+            onClick = onSearch,
+            enabled = !isSearching && !isConnecting,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            if (isSearching) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(18.dp),
+                    strokeWidth = 2.dp,
+                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                )
+            } else {
+                Icon(Icons.Default.Search, contentDescription = null, modifier = Modifier.size(18.dp))
             }
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(stringResource(if (isSearching) Res.string.adb_searching else Res.string.adb_search_nearby))
         }
 
-        if (nearby.isNotEmpty()) {
+        DialogSectionTitle(stringResource(Res.string.adb_saved_title))
+        if (saved.isEmpty()) {
             Text(
-                text = stringResource(Res.string.adb_nearby_hint),
+                text = stringResource(Res.string.adb_no_saved),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(bottom = 4.dp),
             )
-            nearby.forEach { device ->
-                TextButton(
-                    enabled = !isConnecting,
-                    onClick = { connectTo(device) },
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text(
-                        text = device.detail?.let { "${device.displayName} ($it)" } ?: device.displayName,
+        } else {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                saved.forEach { device ->
+                    DeviceCard(
+                        device = device,
+                        enabled = !isConnecting,
+                        onConnect = { connectTo(device) },
+                        onRemove = { onRemoveSaved(device) },
                     )
                 }
             }
-        } else if (!isSearching) {
-            Text(
+        }
+
+        DialogSectionTitle(stringResource(Res.string.adb_nearby_title))
+        when {
+            nearby.isNotEmpty() -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                nearby.forEach { device ->
+                    DeviceCard(
+                        device = device,
+                        enabled = !isConnecting,
+                        onConnect = { connectTo(device) },
+                    )
+                }
+            }
+
+            isSearching -> Text(
+                text = stringResource(Res.string.adb_searching),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+
+            else -> Text(
                 text = stringResource(Res.string.adb_nearby_none),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(bottom = 4.dp),
             )
         }
 
-        OutlinedTextField(
-            value = address,
-            onValueChange = { address = it },
-            label = { Text(stringResource(Res.string.adb_host_field)) },
-            singleLine = true,
-            enabled = !isConnecting,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Next),
+        DialogSectionTitle(stringResource(Res.string.adb_manual_title))
+        Column(
             modifier = Modifier.fillMaxWidth(),
-        )
-        OutlinedTextField(
-            value = portText,
-            onValueChange = { portText = it },
-            label = { Text(stringResource(Res.string.adb_port_field)) },
-            singleLine = true,
-            enabled = !isConnecting,
-            isError = portText.isNotBlank() && parsedPort == null,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
-            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-        )
-
-        if (isConnecting) {
-            CircularProgressIndicator(
-                modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 12.dp).size(26.dp),
-                strokeWidth = 3.dp,
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            OutlinedTextField(
+                value = address,
+                onValueChange = { address = it },
+                label = { Text(stringResource(Res.string.adb_host_field)) },
+                singleLine = true,
+                enabled = !isConnecting,
+                shape = MaterialTheme.shapes.medium,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Next),
+                modifier = Modifier.fillMaxWidth(),
+            )
+            OutlinedTextField(
+                value = portText,
+                onValueChange = { portText = it },
+                label = { Text(stringResource(Res.string.adb_port_field)) },
+                singleLine = true,
+                enabled = !isConnecting,
+                shape = MaterialTheme.shapes.medium,
+                isError = portText.isNotBlank() && parsedPort == null,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
+                modifier = Modifier.fillMaxWidth(),
             )
         }
 
         if (error != null) {
+            Surface(
+                shape = MaterialTheme.shapes.medium,
+                color = MaterialTheme.colorScheme.errorContainer,
+                modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.ErrorOutline,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onErrorContainer,
+                        modifier = Modifier.size(20.dp),
+                    )
+                    Spacer(modifier = Modifier.width(10.dp))
+                    Text(
+                        text = stringResource(Res.string.adb_connect_failed, error),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onErrorContainer,
+                    )
+                }
+            }
+        }
+
+        Button(
+            enabled = canConnect,
+            onClick = { parsedPort?.let { onConnect(address.trim(), it) } },
+            modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
+        ) {
+            if (isConnecting) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(18.dp),
+                    strokeWidth = 2.dp,
+                    color = MaterialTheme.colorScheme.onPrimary,
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+            }
             Text(
-                text = stringResource(Res.string.adb_connect_failed, error),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.error,
-                modifier = Modifier.padding(top = 12.dp),
+                stringResource(
+                    if (isConnecting) Res.string.adb_connecting else Res.string.adb_connect
+                )
             )
         }
 
         Column(
             modifier = Modifier.padding(top = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             Text(
                 text = stringResource(Res.string.backend_adb_hint),
@@ -220,6 +287,128 @@ fun AdbConnectDialog(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+        }
+    }
+}
+
+/** The connection header: green when connected, neutral otherwise. */
+@Composable
+private fun ConnectionStatusCard(isConnected: Boolean, address: String) {
+    val container = if (isConnected) {
+        MaterialTheme.colorScheme.primaryContainer
+    } else {
+        MaterialTheme.colorScheme.surfaceContainerHighest
+    }
+    val content = if (isConnected) {
+        MaterialTheme.colorScheme.onPrimaryContainer
+    } else {
+        MaterialTheme.colorScheme.onSurfaceVariant
+    }
+    Surface(shape = MaterialTheme.shapes.large, color = container, modifier = Modifier.fillMaxWidth()) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+        ) {
+            Icon(
+                imageVector = if (isConnected) Icons.Default.CheckCircle else Icons.Default.Tv,
+                contentDescription = null,
+                tint = content,
+                modifier = Modifier.size(22.dp),
+            )
+            Spacer(modifier = Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(if (isConnected) Res.string.adb_connected else Res.string.backend_adb),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = content,
+                )
+                Text(
+                    text = address,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = content.copy(alpha = 0.75f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun DialogSectionTitle(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.labelLarge,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.padding(top = 16.dp, bottom = 8.dp),
+    )
+}
+
+/** One device as a tappable card with an icon, name and address. */
+@Composable
+private fun DeviceCard(
+    device: CantaDevice,
+    enabled: Boolean,
+    onConnect: () -> Unit,
+    onRemove: (() -> Unit)? = null,
+) {
+    Surface(
+        onClick = onConnect,
+        enabled = enabled,
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+        ) {
+            Surface(
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.secondaryContainer,
+                modifier = Modifier.size(38.dp),
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = Icons.Default.Tv,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = device.displayName,
+                    style = MaterialTheme.typography.titleSmall,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = device.detail ?: device.id,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            if (onRemove != null) {
+                IconButton(enabled = enabled, onClick = onRemove) {
+                    Icon(
+                        imageVector = Icons.Default.DeleteOutline,
+                        contentDescription = stringResource(Res.string.adb_remove_device),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            } else {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
     }
 }

@@ -29,6 +29,7 @@ import io.github.samolego.canta.generated.resources.preset_save_error
 import io.github.samolego.canta.generated.resources.select_all_enabled
 import io.github.samolego.canta.generated.resources.select_all_tip
 import io.github.samolego.canta.ui.navigation.Screen
+import io.github.samolego.canta.ui.dialog.AppDialogs
 import io.github.samolego.canta.ui.screen.LogsScreen
 import io.github.samolego.canta.ui.screen.MainScreen
 import io.github.samolego.canta.ui.screen.InstallScreen
@@ -120,7 +121,7 @@ private fun CantaNavigation(deps: CantaAppDependencies, closeApp: () -> Unit) {
                         )
                     },
                     navigateToPage = { navController.navigate(it) },
-                    closeApp = closeApp,
+                    onOpenDevices = mainViewModel::openDevicePanel,
                     enableSelectAll = versionTapCounter >= SECRET_TAPS,
                 )
             }
@@ -155,8 +156,7 @@ private fun CantaNavigation(deps: CantaAppDependencies, closeApp: () -> Unit) {
                             appListViewModel.loadApps()
                         }
                     },
-                    onSwitchAdbDevice = mainViewModel::switchAdbDevice,
-                    onConnectAdb = mainViewModel::connectAdbFromSettings,
+                    onOpenDevicePanel = mainViewModel::openDevicePanel,
                     onVersionTap = {
                         versionTapCounter += 1
                         coroutineScope.launch {
@@ -203,6 +203,15 @@ private fun CantaNavigation(deps: CantaAppDependencies, closeApp: () -> Unit) {
         SnackbarHost(
             hostState = snackbarHostState,
             modifier = Modifier.align(Alignment.BottomCenter),
+        )
+
+        // Rendered above the navigation graph so every screen can open them.
+        AppDialogs(
+            handler = handler,
+            platform = platform,
+            mainViewModel = mainViewModel,
+            settingsViewModel = settingsViewModel,
+            closeApp = closeApp,
         )
     }
 }

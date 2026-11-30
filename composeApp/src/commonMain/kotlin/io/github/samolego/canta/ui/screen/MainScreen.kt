@@ -44,9 +44,9 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.samolego.canta.core.CantaHandler
 import io.github.samolego.canta.core.CantaPlatform
+import io.github.samolego.canta.core.DeviceDiscovery
 import io.github.samolego.canta.data.app.AppBadgeInfo
 import io.github.samolego.canta.data.app.Filter
 import io.github.samolego.canta.generated.resources.Res
@@ -57,23 +57,14 @@ import io.github.samolego.canta.ui.AppsType
 import io.github.samolego.canta.ui.component.AppList
 import io.github.samolego.canta.ui.component.CantaTopBar
 import io.github.samolego.canta.ui.component.fab.PresetEditFAB
-import io.github.samolego.canta.ui.dialog.AdbConnectDialog
-import io.github.samolego.canta.ui.dialog.DeviceChooserDialog
-import io.github.samolego.canta.ui.dialog.ExplainBadgesDialog
-import io.github.samolego.canta.ui.dialog.NoWarrantyDialog
-import io.github.samolego.canta.ui.dialog.PrivilegeSetupDialog
-import io.github.samolego.canta.ui.dialog.SuccessDialog
-import io.github.samolego.canta.ui.dialog.TvPlanDialog
-import io.github.samolego.canta.ui.dialog.UninstallAppsDialog
 import io.github.samolego.canta.ui.viewmodel.AppListViewModel
-import io.github.samolego.canta.ui.viewmodel.MainDialog
 import io.github.samolego.canta.ui.viewmodel.MainViewModel
 import io.github.samolego.canta.ui.viewmodel.SettingsViewModel
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
-/** The app list screen: installed/uninstalled tabs, the action FAB and its dialogs. */
+/** The app list screen: installed/uninstalled tabs, the action FAB and the app list. */
 @Composable
 fun MainScreen(
     handler: CantaHandler,
@@ -85,7 +76,7 @@ fun MainScreen(
     presetEditMode: Boolean,
     onPresetEditFinish: () -> Unit,
     navigateToPage: (route: String) -> Unit,
-    closeApp: () -> Unit,
+    onOpenDevices: () -> Unit,
     enableSelectAll: Boolean,
 ) {
     // Pager state is hoisted to CantaNavigation so preset-applying knows the tab.
@@ -112,8 +103,11 @@ fun MainScreen(
                 openBadgesInfoDialog = mainViewModel::showBadgesExplanation,
                 onTvCleanup = mainViewModel::openTvPlan,
                 navigateToPage = navigateToPage,
+                onOpenDevices = onOpenDevices,
                 appListViewModel = appListViewModel,
                 showInstall = handler.supportsApkInstall,
+                showDeviceButton = handler.deviceDiscovery != DeviceDiscovery.None ||
+                    platform.supportsBackendSelection,
             )
         },
         floatingActionButton = {
@@ -146,8 +140,6 @@ fun MainScreen(
             }
         }
     }
-
-    MainDialogs(handler, platform, mainViewModel, settingsViewModel, closeApp)
 }
 
 @Composable
@@ -262,73 +254,5 @@ private fun AppsTabs(pagerState: PagerState) {
                 }
             }
         }
-    }
-}
-
-/** Renders [MainViewModel.dialog] (once, outside the pager) and the startup disclaimer. */
-@Composable
-private fun MainDialogs(
-    handler: CantaHandler,
-    platform: CantaPlatform,
-    mainViewModel: MainViewModel,
-    settingsViewModel: SettingsViewModel,
-    closeApp: () -> Unit,
-) {
-    val showRiskDialog by settingsViewModel.showRiskDialog.collectAsStateWithLifecycle()
-
-    if (showRiskDialog) {
-        NoWarrantyDialog(onProceed = settingsViewModel::acceptRiskDialog, onCancel = closeApp)
-    }
-
-    when (val dialog = mainViewModel.dialog) {
-        null -> {}
-        is MainDialog.ConfirmUninstall -> UninstallAppsDialog(
-            appCount = dialog.appCount,
-            canResetToFactory = dialog.canResetToFactory,
-            disable = dialog.disable,
-            onDismiss = mainViewModel::dismissDialog,
-            onAgree = mainViewModel::onUninstallConfirmed,
-        )
-        is MainDialog.Success -> SuccessDialog(
-            count = dialog.count,
-            action = dialog.action,
-            canUndo = dialog.canUndo,
-            onUndo = mainViewModel::undoLastAction,
-            onDismissRequest = mainViewModel::dismissDialog,
-        )
-        MainDialog.PrivilegeSetup -> PrivilegeSetupDialog(
-            onClose = mainViewModel::onPrivilegeSetupClosed,
-            handler = handler,
-            platform = platform,
-        )
-        MainDialog.ExplainBadges -> ExplainBadgesDialog(onDismissRequest = mainViewModel::dismissDialog)
-        is MainDialog.AdbConnect -> AdbConnectDialog(
-            host = dialog.host,
-            port = dialog.port,
-            isConnecting = dialog.isConnecting,
-            error = dialog.error,
-            nearby = dialog.nearby,
-            isSearching = dialog.isSearching,
-            saved = dialog.saved,
-            onConnect = mainViewModel::connectAdb,
-            onSearch = mainViewModel::discoverNearby,
-            onRemoveSaved = mainViewModel::removeSavedDevice,
-            onDismiss = mainViewModel::dismissDialog,
-        )
-        is MainDialog.TvPlan -> TvPlanDialog(
-            plan = dialog,
-            onApply = mainViewModel::applyTvPlan,
-            onDismiss = mainViewModel::dismissDialog,
-        )
-        is MainDialog.DeviceChooser -> DeviceChooserDialog(
-            devices = dialog.devices,
-            isLoading = dialog.isLoading,
-            discovery = handler.deviceDiscovery,
-            connectionSupported = handler.connectionSupported,
-            onRefresh = mainViewModel::refreshDevices,
-            onSystemPick = mainViewModel::pickSystemDevice,
-            onSelect = mainViewModel::selectDevice,
-            onDismiss = mainViewModel::dismissDialog,
-        )
     }
 }

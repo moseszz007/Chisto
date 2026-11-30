@@ -13,6 +13,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Clear
+import androidx.compose.material.icons.filled.Devices
 import androidx.compose.material.icons.filled.Eco
 import androidx.compose.material.icons.filled.FilterAlt
 import androidx.compose.material.icons.filled.MoreVert
@@ -39,12 +40,14 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.samolego.canta.APP_NAME
 import io.github.samolego.canta.generated.resources.Res
 import io.github.samolego.canta.generated.resources.app_subtitle
 import io.github.samolego.canta.generated.resources.back
 import io.github.samolego.canta.generated.resources.clear_search
+import io.github.samolego.canta.generated.resources.devices
 import io.github.samolego.canta.generated.resources.filter
 import io.github.samolego.canta.generated.resources.more_options
 import io.github.samolego.canta.generated.resources.search
@@ -62,6 +65,8 @@ fun CantaTopBar(
     navigateToPage: (route: String) -> Unit,
     appListViewModel: AppListViewModel,
     showInstall: Boolean = false,
+    onOpenDevices: (() -> Unit)? = null,
+    showDeviceButton: Boolean = onOpenDevices != null,
 ) {
     var showMoreOptionsMenu by remember { mutableStateOf(false) }
     var showFiltersMenu by remember { mutableStateOf(false) }
@@ -130,11 +135,18 @@ fun CantaTopBar(
                                 }
                                 Spacer(modifier = Modifier.width(10.dp))
                                 Column {
-                                    Text(text = APP_NAME, style = MaterialTheme.typography.titleLarge)
+                                    Text(
+                                        text = APP_NAME,
+                                        style = MaterialTheme.typography.titleLarge,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
                                     Text(
                                         text = stringResource(Res.string.app_subtitle),
                                         style = MaterialTheme.typography.labelSmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
                                     )
                                 }
                             }
@@ -143,6 +155,14 @@ fun CantaTopBar(
                 }
             },
             actions = {
+                if (showDeviceButton && onOpenDevices != null) {
+                    IconClickButton(
+                        onClick = onOpenDevices,
+                        icon = Icons.Default.Devices,
+                        contentDescription = stringResource(Res.string.devices),
+                    )
+                }
+
                 IconClickButton(
                     onClick = {
                         if (searchActive) {

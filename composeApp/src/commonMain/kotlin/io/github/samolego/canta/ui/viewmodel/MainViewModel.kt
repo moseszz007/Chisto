@@ -21,8 +21,8 @@ import io.github.samolego.canta.data.restore.RestorePointStore
 import io.github.samolego.canta.data.tv.TvProfileRepository
 import io.github.samolego.canta.generated.resources.Res
 import io.github.samolego.canta.generated.resources.action_failed
-import io.github.samolego.canta.generated.resources.adb_connect_failed
 import io.github.samolego.canta.generated.resources.adb_connected
+import io.github.samolego.canta.generated.resources.adb_switch_backend_description
 import io.github.samolego.canta.generated.resources.auth_required
 import io.github.samolego.canta.generated.resources.auth_required_description
 import io.github.samolego.canta.generated.resources.cannot_uninstall_canta
@@ -55,6 +55,9 @@ sealed interface MainDialog {
 
     data object PrivilegeSetup : MainDialog
     data object ExplainBadges : MainDialog
+
+    /** The user wants to connect to another device, but the ADB backend is off. */
+    data object SwitchToAdb : MainDialog
     data class DeviceChooser(val devices: List<CantaDevice> = emptyList(), val isLoading: Boolean = false) : MainDialog
 
     /** Asks for the address of a device to reach over ADB (Android, [DeviceDiscovery.Manual]). */
@@ -178,6 +181,8 @@ class MainViewModel(
         viewModelScope.launch {
             updateAdb { copy(isConnecting = true, error = null) }
             if (connectAndRemember(manual, host, port)) {
+                appList.selectedApps.clear()
+                platform.showMessage(getString(Res.string.adb_connected))
                 val action = afterConnect
                 dismissDialog()
                 action?.invoke()
@@ -188,24 +193,36 @@ class MainViewModel(
         }
     }
 
-    /** Connects from the Settings fields, without the address dialog. */
-    fun connectAdbFromSettings(host: String, port: Int) {
-        val manual = handler as? ManualAdbHandler ?: return
-        val cleanHost = host.trim()
-        if (cleanHost.isEmpty()) return
-        viewModelScope.launch {
-            if (connectAndRemember(manual, cleanHost, port)) {
-                appList.selectedApps.clear()
-                appList.loadApps()
-                platform.showMessage(getString(Res.string.adb_connected))
-            } else {
-                platform.showMessage(
-                    getString(
-                        Res.string.adb_connect_failed,
-                        handler.lastConnectionFailure?.message().orEmpty(),
-                    )
-                )
+    /**
+     * The "Devices" button in the top bar: opens the ADB connection panel on
+     * Android, the USB/WebUSB picker elsewhere, or offers to switch to the ADB
+     * backend when the current one cannot reach other devices.
+     */
+    fun openDevicePanel() {
+        val manual = handler as? ManualAdbHandler
+        when {
+            handler.backend == PrivilegeBackend.ADB && manual != null ->
+                openAdbConnect { appList.loadApps() }
+
+            handler.deviceDiscovery == DeviceDiscovery.List ||
+                handler.deviceDiscovery == DeviceDiscovery.SystemPicker ->
+                openDeviceChooser { appList.loadApps() }
+
+            manual != null && platform.supportsBackendSelection ->
+                dialog = MainDialog.SwitchToAdb
+
+            else -> viewModelScope.launch {
+                platform.showMessage(getString(Res.string.adb_switch_backend_description))
             }
+        }
+    }
+
+    /** Switches to the ADB backend and restarts, after [MainDialog.SwitchToAdb]. */
+    fun switchToAdb() {
+        viewModelScope.launch {
+            dialog = null
+            settings.setBackend(PrivilegeBackend.ADB)
+            platform.restartApp()
         }
     }
 
@@ -216,17 +233,6 @@ class MainViewModel(
         settings.setAdbEndpoint(host, port)
         settings.addSavedAdbDevice(host, port, handler.deviceProperties().displayName())
         return true
-    }
-
-    /** Disconnects and opens the ADB dialog so another saved/discovered device can be chosen. */
-    fun switchAdbDevice() {
-        val manual = handler as? ManualAdbHandler ?: return
-        viewModelScope.launch {
-            runCatching { manual.disconnectEndpoint() }
-            appList.selectedApps.clear()
-            appList.loadApps()
-            openAdbConnect { appList.loadApps() }
-        }
     }
 
     fun removeSavedDevice(device: CantaDevice) {
@@ -430,7 +436,7 @@ class MainViewModel(
                     displayName = saved.name.ifBlank { address },
                     detail = address.takeIf { saved.name.isNotBlank() },
                 )
-            },
+            }.reversed(),
         )
         discoverNearby()
     }

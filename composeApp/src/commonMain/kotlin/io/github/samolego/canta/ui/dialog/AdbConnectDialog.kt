@@ -33,7 +33,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -93,8 +93,8 @@ fun AdbConnectDialog(
     onRemoveSaved: (CantaDevice) -> Unit = {},
     onDismiss: () -> Unit,
 ) {
-    var address by remember(host) { mutableStateOf(host) }
-    var portText by remember(port) { mutableStateOf(port.toString()) }
+    var address by rememberSaveable { mutableStateOf(host) }
+    var portText by rememberSaveable { mutableStateOf(port.toString()) }
     val parsedPort = portText.trim().toIntOrNull()
     val canConnect = !isConnecting && address.isNotBlank() && parsedPort != null && parsedPort in 1..65535
 
@@ -153,6 +153,36 @@ fun AdbConnectDialog(
             Text(stringResource(if (isSearching) Res.string.adb_searching else Res.string.adb_search_nearby))
         }
 
+        // Manual address first: the saved/nearby lists below can grow while
+        // discovery finishes, and must not move the field being typed into.
+        DialogSectionTitle(stringResource(Res.string.adb_manual_title))
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            OutlinedTextField(
+                value = address,
+                onValueChange = { address = it },
+                label = { Text(stringResource(Res.string.adb_host_field)) },
+                singleLine = true,
+                enabled = !isConnecting,
+                shape = MaterialTheme.shapes.medium,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Next),
+                modifier = Modifier.fillMaxWidth(),
+            )
+            OutlinedTextField(
+                value = portText,
+                onValueChange = { portText = it },
+                label = { Text(stringResource(Res.string.adb_port_field)) },
+                singleLine = true,
+                enabled = !isConnecting,
+                shape = MaterialTheme.shapes.medium,
+                isError = portText.isNotBlank() && parsedPort == null,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+
         DialogSectionTitle(stringResource(Res.string.adb_saved_title))
         if (saved.isEmpty()) {
             Text(
@@ -196,34 +226,6 @@ fun AdbConnectDialog(
                 text = stringResource(Res.string.adb_nearby_none),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-
-        DialogSectionTitle(stringResource(Res.string.adb_manual_title))
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            OutlinedTextField(
-                value = address,
-                onValueChange = { address = it },
-                label = { Text(stringResource(Res.string.adb_host_field)) },
-                singleLine = true,
-                enabled = !isConnecting,
-                shape = MaterialTheme.shapes.medium,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Next),
-                modifier = Modifier.fillMaxWidth(),
-            )
-            OutlinedTextField(
-                value = portText,
-                onValueChange = { portText = it },
-                label = { Text(stringResource(Res.string.adb_port_field)) },
-                singleLine = true,
-                enabled = !isConnecting,
-                shape = MaterialTheme.shapes.medium,
-                isError = portText.isNotBlank() && parsedPort == null,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
-                modifier = Modifier.fillMaxWidth(),
             )
         }
 

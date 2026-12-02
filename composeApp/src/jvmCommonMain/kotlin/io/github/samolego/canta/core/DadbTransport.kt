@@ -82,6 +82,36 @@ class DadbTransport : AdbTransport {
         }
     }.splitLines().flowOn(Dispatchers.IO)
 
+    override suspend fun shellBytes(command: String): ByteArray? = withContext(Dispatchers.IO) {
+        connected().openShell(command).use { stream ->
+            val output = java.io.ByteArrayOutputStream()
+            var exitCode = -1
+            while (true) {
+                when (val packet = stream.read()) {
+                    is AdbShellPacket.StdOut -> output.write(packet.payload)
+                    is AdbShellPacket.StdError -> Unit
+                    is AdbShellPacket.Exit -> {
+                        exitCode = packet.payload[0].toInt()
+                        break
+                    }
+                }
+            }
+            if (exitCode == 0) output.toByteArray() else null
+        }
+    }
+
+    override fun shellStream(command: String): Flow<ByteArray> = flow {
+        connected().openShell(command).use { stream ->
+            while (true) {
+                when (val packet = stream.read()) {
+                    is AdbShellPacket.StdOut -> emit(packet.payload)
+                    is AdbShellPacket.StdError -> Unit
+                    is AdbShellPacket.Exit -> return@use
+                }
+            }
+        }
+    }.flowOn(Dispatchers.IO)
+
     override suspend fun push(bytes: ByteArray, remotePath: String, mode: Int) {
         withContext(Dispatchers.IO) {
             try {

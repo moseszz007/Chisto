@@ -18,6 +18,7 @@ import androidx.compose.material.icons.filled.Eco
 import androidx.compose.material.icons.filled.FilterAlt
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.SettingsRemote
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -52,6 +53,7 @@ import io.github.samolego.canta.generated.resources.filter
 import io.github.samolego.canta.generated.resources.more_options
 import io.github.samolego.canta.generated.resources.search
 import io.github.samolego.canta.generated.resources.search_apps
+import io.github.samolego.canta.generated.resources.tools
 import io.github.samolego.canta.ui.menu.FiltersMenu
 import io.github.samolego.canta.ui.menu.MoreOptionsMenu
 import io.github.samolego.canta.ui.viewmodel.AppListViewModel
@@ -67,6 +69,8 @@ fun CantaTopBar(
     showInstall: Boolean = false,
     onOpenDevices: (() -> Unit)? = null,
     showDeviceButton: Boolean = onOpenDevices != null,
+    showTools: Boolean = false,
+    onOpenTools: () -> Unit = {},
 ) {
     var showMoreOptionsMenu by remember { mutableStateOf(false) }
     var showFiltersMenu by remember { mutableStateOf(false) }
@@ -176,6 +180,14 @@ fun CantaTopBar(
                         if (searchActive) Res.string.clear_search else Res.string.search
                     ),
                 )
+
+                if (showTools) {
+                    IconClickButton(
+                        onClick = onOpenTools,
+                        icon = Icons.Default.SettingsRemote,
+                        contentDescription = stringResource(Res.string.tools),
+                    )
+                }
 
                 IconClickButton(
                     onClick = { showFiltersMenu = !showFiltersMenu },

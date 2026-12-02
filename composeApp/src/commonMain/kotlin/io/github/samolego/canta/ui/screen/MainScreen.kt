@@ -57,6 +57,7 @@ import io.github.samolego.canta.ui.AppsType
 import io.github.samolego.canta.ui.component.AppList
 import io.github.samolego.canta.ui.component.CantaTopBar
 import io.github.samolego.canta.ui.component.fab.PresetEditFAB
+import io.github.samolego.canta.ui.navigation.Screen
 import io.github.samolego.canta.ui.viewmodel.AppListViewModel
 import io.github.samolego.canta.ui.viewmodel.MainViewModel
 import io.github.samolego.canta.ui.viewmodel.SettingsViewModel
@@ -108,6 +109,8 @@ fun MainScreen(
                 showInstall = handler.supportsApkInstall,
                 showDeviceButton = handler.deviceDiscovery != DeviceDiscovery.None ||
                     platform.supportsBackendSelection,
+                showTools = handler.supportsTools,
+                onOpenTools = { navigateToPage(Screen.Tools.route) },
             )
         },
         floatingActionButton = {

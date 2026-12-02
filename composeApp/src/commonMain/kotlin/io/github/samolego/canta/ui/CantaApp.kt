@@ -33,6 +33,7 @@ import io.github.samolego.canta.ui.dialog.AppDialogs
 import io.github.samolego.canta.ui.screen.LogsScreen
 import io.github.samolego.canta.ui.screen.MainScreen
 import io.github.samolego.canta.ui.screen.InstallScreen
+import io.github.samolego.canta.ui.screen.ToolsScreen
 import io.github.samolego.canta.ui.screen.PresetsScreen
 import io.github.samolego.canta.ui.screen.SettingsScreen
 import io.github.samolego.canta.ui.theme.CantaTheme
@@ -195,6 +196,13 @@ private fun CantaNavigation(deps: CantaAppDependencies, closeApp: () -> Unit) {
             composable(route = Screen.Install.route) {
                 InstallScreen(
                     viewModel = installViewModel,
+                    onNavigateBack = { navController.navigateUp() },
+                )
+            }
+            composable(route = Screen.Tools.route) {
+                ToolsScreen(
+                    handler = handler,
+                    platform = platform,
                     onNavigateBack = { navController.navigateUp() },
                 )
             }

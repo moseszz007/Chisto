@@ -36,6 +36,8 @@ class MainActivity : FragmentActivity() {
                 arrayOf(
                     "application/vnd.android.package-archive",
                     "application/octet-stream",
+                    "application/zip",
+                    "application/x-zip-compressed",
                 )
             )
         }

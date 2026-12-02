@@ -3,6 +3,7 @@ package io.github.samolego.canta.ui.menu
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.InstallMobile
+import androidx.compose.material.icons.filled.SettingsRemote
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -17,6 +18,7 @@ import io.github.samolego.canta.generated.resources.install_apks_menu
 import io.github.samolego.canta.generated.resources.logs
 import io.github.samolego.canta.generated.resources.presets
 import io.github.samolego.canta.generated.resources.settings
+import io.github.samolego.canta.generated.resources.tools
 import io.github.samolego.canta.generated.resources.tv_cleanup
 import io.github.samolego.canta.ui.navigation.Screen
 
@@ -45,6 +47,16 @@ fun MoreOptionsMenu(
                 }
             )
         }
+
+        // Remote, screenshot, device info and shell for the connected device.
+        DropdownMenuItem(
+            text = { Text(stringResource(Res.string.tools)) },
+            leadingIcon = { Icon(Icons.Default.SettingsRemote, contentDescription = null) },
+            onClick = {
+                navigateToPage(Screen.Tools.route)
+                onDismiss()
+            }
+        )
 
         // Clean Your TV profile for the connected TV.
         DropdownMenuItem(

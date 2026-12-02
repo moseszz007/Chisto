@@ -1,6 +1,7 @@
 package io.github.samolego.canta.core.adb
 
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flow
 
 /** Output of a device shell command. */
@@ -22,6 +23,15 @@ class ShellCommandException(command: String, exitCode: Int, stderr: String) :
 interface AdbTransport {
     /** Runs [command] in the device shell. Throws when the connection fails. */
     suspend fun shell(command: String): ShellResult
+
+    /**
+     * Runs [command] and returns its raw stdout bytes, for binary output such
+     * as `screencap -p`. Null where the transport can't provide raw bytes.
+     */
+    suspend fun shellBytes(command: String): ByteArray? = null
+
+    /** Streams raw stdout bytes of a long-running command (e.g. `screenrecord`). */
+    fun shellStream(command: String): Flow<ByteArray> = emptyFlow()
 
     /**
      * Runs [command] and emits its stdout line by line as the device produces

@@ -3,6 +3,7 @@ package io.github.samolego.canta.core.adb
 import androidx.compose.ui.graphics.ImageBitmap
 import io.github.samolego.canta.core.CantaHandler
 import io.github.samolego.canta.core.DeviceConnectionFailure
+import io.github.samolego.canta.core.DeviceStats
 import io.github.samolego.canta.core.DeviceUser
 import io.github.samolego.canta.data.app.AppInfo
 import io.github.samolego.canta.packages.OperationResult
@@ -115,7 +116,6 @@ abstract class AdbCantaHandler(protected val transport: AdbTransport) : CantaHan
         if (isConnected) helper.enable(packageNames) else emptyFlow()
 
     /** Cached result of `getprop`, parsed once per connection. */
-    @Volatile
     private var devicePropertiesCache: Map<String, String>? = null
 
     override suspend fun deviceProperties(): Map<String, String> {
@@ -160,5 +160,147 @@ abstract class AdbCantaHandler(protected val transport: AdbTransport) : CantaHan
             LogUtils.e(TAG, "Failed to open app details for '$packageName'", it)
             if (it is Exception && it !is ShellCommandException) handleConnectionLost()
         }
+    }
+
+    override val supportsTools: Boolean
+        get() = isConnected
+
+    override suspend fun sendKey(keyCode: Int): Boolean =
+        if (!isConnected) false
+        else runCatching { transport.shell("input keyevent $keyCode").exitCode == 0 }.getOrDefault(false)
+
+    override suspend fun sendText(text: String): Boolean {
+        if (!isConnected || text.isEmpty()) return false
+        val escaped = text
+            .replace("\\", "\\\\")
+            .replace("\"", "\\\"")
+            .replace("$", "\\$")
+            .replace("`", "\\`")
+            .replace(" ", "%s")
+        return runCatching {
+            transport.shell("input text \"$escaped\"").exitCode == 0
+        }.getOrDefault(false)
+    }
+
+    override suspend fun takeScreenshot(): ByteArray? {
+        if (!isConnected) return null
+        return runCatching { transport.shellBytes("screencap -p") }.getOrNull()
+    }
+
+    override fun mirrorStream(width: Int, height: Int, bitRate: Int): Flow<ByteArray> =
+        if (!isConnected) {
+            emptyFlow()
+        } else {
+            transport.shellStream(
+                "screenrecord --output-format=h264 --size ${width}x$height " +
+                    "--bit-rate $bitRate --time-limit 180 -"
+            )
+        }
+
+    override suspend fun readFile(path: String): ByteArray? {
+        if (!isConnected) return null
+        return runCatching { transport.shellBytes("cat ${shellQuote(path)}") }.getOrNull()
+    }
+
+    override suspend fun writeFile(path: String, bytes: ByteArray): Boolean {
+        if (!isConnected) return false
+        return runCatching {
+            transport.push(bytes, path, 0b110_100_100)
+            true
+        }.getOrDefault(false)
+    }
+
+    override suspend fun runShell(command: String): String? {
+        if (!isConnected || command.isBlank()) return null
+        return runCatching {
+            val result = transport.shell(command)
+            buildString {
+                if (result.stdout.isNotBlank()) append(result.stdout)
+                if (result.stderr.isNotBlank()) {
+                    if (isNotEmpty()) append('\n')
+                    append(result.stderr)
+                }
+                if (isEmpty()) append("exit ${result.exitCode}")
+            }
+        }.getOrNull()
+    }
+
+    override suspend fun deviceStats(): DeviceStats? {
+        if (!isConnected) return null
+        val props = deviceProperties()
+        val batteryRaw = shellOutput("dumpsys battery")
+        val level = Regex("(?m)^\\s*level:\\s*(\\d+)").find(batteryRaw)?.groupValues?.get(1)
+        val temperature = Regex("(?m)^\\s*temperature:\\s*(\\d+)")
+            .find(batteryRaw)?.groupValues?.get(1)?.toIntOrNull()?.div(10f)
+        val battery = buildString {
+            if (level != null) append("$level%")
+            if (temperature != null) {
+                if (isNotEmpty()) append(" · ")
+                append("$temperature°C")
+            }
+        }
+
+        val df = shellOutput("df -h /data")
+        val dfLine = df.lineSequence().lastOrNull { it.contains("/data") }
+            ?: df.lineSequence().drop(1).lastOrNull { it.isNotBlank() }
+        val storage = dfLine?.split(Regex("\\s+"))?.filter { it.isNotBlank() }
+            ?.takeIf { it.size >= 5 }
+            ?.let { "${it[2]} / ${it[1]}" }
+
+        val memInfo = shellOutput("cat /proc/meminfo")
+        val totalKb = Regex("MemTotal:\\s*(\\d+)").find(memInfo)?.groupValues?.get(1)?.toLongOrNull()
+        val availableKb = Regex("MemAvailable:\\s*(\\d+)").find(memInfo)?.groupValues?.get(1)?.toLongOrNull()
+        val memory = if (totalKb != null && availableKb != null) {
+            "${formatKb(totalKb - availableKb)} / ${formatKb(totalKb)}"
+        } else {
+            ""
+        }
+
+        val ip = Regex("src (\\d+\\.\\d+\\.\\d+\\.\\d+)")
+            .find(shellOutput("ip route get 1.1.1.1"))
+            ?.groupValues?.get(1)
+            .orEmpty()
+        val uptimeSeconds = shellOutput("cat /proc/uptime")
+            .trim().substringBefore(' ').toDoubleOrNull()
+
+        val model = listOf(props["brand"].orEmpty(), props["model"].orEmpty())
+            .filter { it.isNotBlank() }
+            .joinToString(" ")
+            .ifBlank { props["model"].orEmpty() }
+
+        return DeviceStats(
+            model = model.ifBlank { "Android" },
+            androidVersion = shellOutput("getprop ro.build.version.release").trim(),
+            sdk = props["sdk"].orEmpty(),
+            ipAddress = ip,
+            battery = battery,
+            storage = storage.orEmpty(),
+            memory = memory,
+            uptime = formatUptime(uptimeSeconds),
+        )
+    }
+
+    private suspend fun shellOutput(command: String): String =
+        runCatching { transport.shell(command).stdout }.getOrDefault("")
+
+    private fun shellQuote(value: String): String =
+        "'" + value.replace("'", "'\\''") + "'"
+
+    private fun formatKb(kb: Long): String {
+        val mb = kb / 1024
+        return if (mb >= 1024) "${mb / 1024} GB" else "$mb MB"
+    }
+
+    private fun formatUptime(seconds: Double?): String {
+        if (seconds == null) return ""
+        val total = seconds.toLong()
+        val days = total / 86_400
+        val hours = (total % 86_400) / 3_600
+        val minutes = (total % 3_600) / 60
+        return buildString {
+            if (days > 0) append("${days}d ")
+            if (hours > 0 || days > 0) append("${hours}h ")
+            append("${minutes}m")
+        }.trim()
     }
 }

@@ -68,4 +68,10 @@ interface CantaPlatform {
 
     /** Deletes one imported APK from private storage. */
     fun deleteApkFile(id: String) = Unit
+
+    /** Saves PNG [bytes] to the gallery/Downloads; false when unsupported. */
+    fun saveImage(bytes: ByteArray, fileName: String): Boolean = false
+
+    /** Saves arbitrary [bytes] to Downloads with [mimeType]; false when unsupported. */
+    fun saveFile(bytes: ByteArray, fileName: String, mimeType: String = "application/octet-stream"): Boolean = false
 }

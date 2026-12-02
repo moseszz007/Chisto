@@ -21,6 +21,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.util.zip.ZipFile
 
 /**
  * [CantaHandler] for another device reached over ADB on the local network
@@ -190,6 +191,9 @@ class AndroidAdbCantaHandler(
         if (file.length() > MAX_APK_BYTES) {
             return ApkInstallResult(entry, success = false, message = "APK is too large")
         }
+        if (isSplitBundle(entry.name)) {
+            return installBundle(entry, file, options)
+        }
         val remote = "/data/local/tmp/canta-install-${System.currentTimeMillis()}.apk"
         return try {
             transport.push(file.readBytes(), remote, FILE_MODE)
@@ -214,6 +218,71 @@ class AndroidAdbCantaHandler(
             ApkInstallResult(entry, success = false, message = e.message ?: e.toString())
         } finally {
             runCatching { transport.shell("rm -f $remote") }
+        }
+    }
+
+    private fun isSplitBundle(name: String): Boolean {
+        val lower = name.lowercase()
+        return lower.endsWith(".apks") || lower.endsWith(".xapk") || lower.endsWith(".apkm")
+    }
+
+    /**
+     * Installs APKS/XAPK/APKM bundles: every `*.apk` inside the archive is
+     * pushed as a split and installed with one `pm install-multiple` call.
+     */
+    private suspend fun installBundle(
+        entry: ApkEntry,
+        file: File,
+        options: InstallOptions,
+    ): ApkInstallResult {
+        val tempDir = File(context.cacheDir, "bundle-${entry.id}-${System.currentTimeMillis()}")
+        val remoteFiles = mutableListOf<String>()
+        return try {
+            tempDir.mkdirs()
+            val splits = mutableListOf<File>()
+            ZipFile(file).use { zip ->
+                val apkEntries = zip.entries().asSequence()
+                    .filter { !it.isDirectory && it.name.endsWith(".apk", ignoreCase = true) }
+                    .toList()
+                apkEntries.forEachIndexed { index, zipEntry ->
+                    val target = File(tempDir, "$index-${zipEntry.name.substringAfterLast('/')}")
+                    zip.getInputStream(zipEntry).use { input ->
+                        target.outputStream().use { output -> input.copyTo(output) }
+                    }
+                    splits += target
+                }
+            }
+            if (splits.isEmpty()) {
+                return ApkInstallResult(entry, success = false, message = "No APK splits in the bundle")
+            }
+            splits.forEachIndexed { index, split ->
+                val remote = "/data/local/tmp/chisto-split-$index-${System.currentTimeMillis()}.apk"
+                transport.push(split.readBytes(), remote, FILE_MODE)
+                remoteFiles += remote
+            }
+            val flags = buildString {
+                if (options.replace) append("-r ")
+                if (options.allowDowngrade) append("-d ")
+                if (options.grantPermissions) append("-g ")
+            }
+            val result = transport.shell(
+                "pm install-multiple $flags--user $selectedUserId ${remoteFiles.joinToString(" ")}"
+            )
+            val output = (result.stdout + "\n" + result.stderr).trim()
+            val success = result.exitCode == 0 && !output.contains("Failure", ignoreCase = true)
+            ApkInstallResult(
+                entry = entry,
+                success = success,
+                message = if (success) "" else output.take(300).ifBlank {
+                    "pm install-multiple exited with ${result.exitCode}"
+                },
+            )
+        } catch (e: Exception) {
+            LogUtils.e(TAG, "Could not install bundle '${entry.name}'", e)
+            ApkInstallResult(entry, success = false, message = e.message ?: e.toString())
+        } finally {
+            remoteFiles.forEach { runCatching { transport.shell("rm -f $it") } }
+            runCatching { tempDir.deleteRecursively() }
         }
     }
 

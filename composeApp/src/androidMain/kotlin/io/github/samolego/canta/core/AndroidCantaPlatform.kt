@@ -3,12 +3,16 @@ package io.github.samolego.canta.core
 import android.app.UiModeManager
 import android.content.ClipData
 import android.content.ClipboardManager
+import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
 import android.net.Uri
+import android.os.Build
+import android.os.Environment
 import android.os.Handler
 import android.os.Looper
+import android.provider.MediaStore
 import android.provider.OpenableColumns
 import android.widget.Toast
 import androidx.biometric.BiometricManager
@@ -158,6 +162,50 @@ class AndroidCantaPlatform(
     override fun deleteApkFile(id: String) {
         val safe = File(id).name
         if (safe == id) File(File(context.filesDir, APK_SET_DIR), id).delete()
+    }
+
+    override fun saveFile(bytes: ByteArray, fileName: String, mimeType: String): Boolean = try {
+        val collection = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            MediaStore.Downloads.EXTERNAL_CONTENT_URI
+        } else {
+            MediaStore.Files.getContentUri("external")
+        }
+        val values = ContentValues().apply {
+            put(MediaStore.MediaColumns.DISPLAY_NAME, fileName)
+            put(MediaStore.MediaColumns.MIME_TYPE, mimeType)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                put(
+                    MediaStore.MediaColumns.RELATIVE_PATH,
+                    Environment.DIRECTORY_DOWNLOADS + "/Chisto",
+                )
+            }
+        }
+        val uri = context.contentResolver.insert(collection, values) ?: return false
+        context.contentResolver.openOutputStream(uri)?.use { it.write(bytes) } ?: return false
+        true
+    } catch (e: Exception) {
+        LogUtils.e(TAG, "Could not save the file", e)
+        false
+    }
+
+    override fun saveImage(bytes: ByteArray, fileName: String): Boolean = try {
+        val values = ContentValues().apply {
+            put(MediaStore.Images.Media.DISPLAY_NAME, fileName)
+            put(MediaStore.Images.Media.MIME_TYPE, "image/png")
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                put(
+                    MediaStore.Images.Media.RELATIVE_PATH,
+                    Environment.DIRECTORY_PICTURES + "/Chisto",
+                )
+            }
+        }
+        val uri = context.contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
+            ?: return false
+        context.contentResolver.openOutputStream(uri)?.use { it.write(bytes) } ?: return false
+        true
+    } catch (e: Exception) {
+        LogUtils.e(TAG, "Could not save the screenshot", e)
+        false
     }
 
     /** Copies the picked documents into app storage so the set survives restarts. */

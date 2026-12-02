@@ -64,6 +64,18 @@ sealed interface DeviceConnectionFailure {
     data class Unknown(val detail: String) : DeviceConnectionFailure
 }
 
+/** A snapshot of the connected device's state for the Tools screen. */
+data class DeviceStats(
+    val model: String = "",
+    val androidVersion: String = "",
+    val sdk: String = "",
+    val ipAddress: String = "",
+    val battery: String = "",
+    val storage: String = "",
+    val memory: String = "",
+    val uptime: String = "",
+)
+
 /**
  * A physical device that Canta can manage over ADB (desktop) or WebUSB (web).
  *
@@ -188,6 +200,38 @@ interface CantaHandler {
      * over ADB elsewhere. Only called for installed apps.
      */
     suspend fun openAppDetails(packageName: String) {}
+
+    /** Whether the connected device supports the remote/screenshot/shell tools. */
+    val supportsTools: Boolean
+        get() = false
+
+    /** Sends an Android key event (see `KEYCODE_*`) to the connected device. */
+    suspend fun sendKey(keyCode: Int): Boolean = false
+
+    /** Types [text] into the focused field on the connected device. */
+    suspend fun sendText(text: String): Boolean = false
+
+    /** Captures the device screen as PNG bytes, or null when unsupported. */
+    suspend fun takeScreenshot(): ByteArray? = null
+
+    /** Streams an H.264 screen recording of the device for mirroring. */
+    fun mirrorStream(
+        width: Int = 1280,
+        height: Int = 720,
+        bitRate: Int = 4_000_000,
+    ): Flow<ByteArray> = emptyFlow()
+
+    /** Reads a remote file as raw bytes, or null when unsupported/unreadable. */
+    suspend fun readFile(path: String): ByteArray? = null
+
+    /** Writes [bytes] to [path] on the device, or false when unsupported. */
+    suspend fun writeFile(path: String, bytes: ByteArray): Boolean = false
+
+    /** Runs a raw shell command on the connected device, or null when unsupported. */
+    suspend fun runShell(command: String): String? = null
+
+    /** Reads model, battery, storage, memory and network information. */
+    suspend fun deviceStats(): DeviceStats? = null
 
     /**
      * Requests authorization from the privileged runtime (Android: the

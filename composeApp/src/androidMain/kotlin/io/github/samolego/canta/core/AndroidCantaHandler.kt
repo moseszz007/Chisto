@@ -9,6 +9,7 @@ import io.github.samolego.canta.data.install.ApkInstallResult
 import io.github.samolego.canta.data.install.InstallOptions
 import io.github.samolego.canta.packages.OperationResult
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 
 /**
  * The Android [CantaHandler]: picks one of the three backends from
@@ -81,6 +82,37 @@ class AndroidCantaHandler(
     override suspend fun deviceProperties(): Map<String, String> = active.deviceProperties()
 
     override suspend fun openAppDetails(packageName: String) = active.openAppDetails(packageName)
+
+    override val supportsTools: Boolean
+        get() = settings.currentBackend() == PrivilegeBackend.ADB && adb.isAuthorized
+
+    override suspend fun sendKey(keyCode: Int): Boolean =
+        if (settings.currentBackend() == PrivilegeBackend.ADB) adb.sendKey(keyCode) else false
+
+    override suspend fun sendText(text: String): Boolean =
+        if (settings.currentBackend() == PrivilegeBackend.ADB) adb.sendText(text) else false
+
+    override suspend fun takeScreenshot(): ByteArray? =
+        if (settings.currentBackend() == PrivilegeBackend.ADB) adb.takeScreenshot() else null
+
+    override fun mirrorStream(width: Int, height: Int, bitRate: Int): Flow<ByteArray> =
+        if (settings.currentBackend() == PrivilegeBackend.ADB) {
+            adb.mirrorStream(width, height, bitRate)
+        } else {
+            emptyFlow()
+        }
+
+    override suspend fun readFile(path: String): ByteArray? =
+        if (settings.currentBackend() == PrivilegeBackend.ADB) adb.readFile(path) else null
+
+    override suspend fun writeFile(path: String, bytes: ByteArray): Boolean =
+        if (settings.currentBackend() == PrivilegeBackend.ADB) adb.writeFile(path, bytes) else false
+
+    override suspend fun runShell(command: String): String? =
+        if (settings.currentBackend() == PrivilegeBackend.ADB) adb.runShell(command) else null
+
+    override suspend fun deviceStats() =
+        if (settings.currentBackend() == PrivilegeBackend.ADB) adb.deviceStats() else null
 
     override suspend fun requestAuthorization() = active.requestAuthorization()
 

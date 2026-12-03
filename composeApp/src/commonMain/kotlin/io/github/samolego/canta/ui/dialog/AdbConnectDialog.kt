@@ -1,6 +1,7 @@
 package io.github.samolego.canta.ui.dialog
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -65,6 +66,7 @@ import io.github.samolego.canta.generated.resources.backend_adb_hint
 import io.github.samolego.canta.generated.resources.backend_adb_pairing_hint
 import io.github.samolego.canta.generated.resources.close
 import io.github.samolego.canta.ui.component.CantaDialog
+import io.github.samolego.canta.ui.component.ExpandIcon
 import io.github.samolego.canta.ui.component.WIDE_DIALOG_WIDTH
 import org.jetbrains.compose.resources.stringResource
 
@@ -95,6 +97,7 @@ fun AdbConnectDialog(
 ) {
     var address by rememberSaveable { mutableStateOf(host) }
     var portText by rememberSaveable { mutableStateOf(port.toString()) }
+    var savedExpanded by rememberSaveable { mutableStateOf(false) }
     val parsedPort = portText.trim().toIntOrNull()
     val canConnect = !isConnecting && address.isNotBlank() && parsedPort != null && parsedPort in 1..65535
 
@@ -183,23 +186,45 @@ fun AdbConnectDialog(
             )
         }
 
-        DialogSectionTitle(stringResource(Res.string.adb_saved_title))
-        if (saved.isEmpty()) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable { savedExpanded = !savedExpanded }
+                .padding(vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             Text(
-                text = stringResource(Res.string.adb_no_saved),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(bottom = 4.dp),
+                text = stringResource(Res.string.adb_saved_title),
+                style = MaterialTheme.typography.titleSmall,
+                modifier = Modifier.weight(1f),
             )
-        } else {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                saved.forEach { device ->
-                    DeviceCard(
-                        device = device,
-                        enabled = !isConnecting,
-                        onConnect = { connectTo(device) },
-                        onRemove = { onRemoveSaved(device) },
-                    )
+            Text(
+                text = saved.size.toString(),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(end = 6.dp),
+            )
+            ExpandIcon(savedExpanded)
+        }
+
+        if (savedExpanded) {
+            if (saved.isEmpty()) {
+                Text(
+                    text = stringResource(Res.string.adb_no_saved),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(bottom = 4.dp),
+                )
+            } else {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    saved.forEach { device ->
+                        DeviceCard(
+                            device = device,
+                            enabled = !isConnecting,
+                            onConnect = { connectTo(device) },
+                            onRemove = { onRemoveSaved(device) },
+                        )
+                    }
                 }
             }
         }

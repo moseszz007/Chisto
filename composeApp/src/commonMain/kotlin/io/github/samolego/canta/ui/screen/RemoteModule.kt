@@ -73,7 +73,7 @@ import io.github.samolego.canta.generated.resources.tools_volume_up
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
-private object RemoteKeys {
+internal object RemoteKeys {
     const val HOME = 3
     const val BACK = 4
     const val UP = 19
@@ -215,7 +215,7 @@ internal fun RemoteModule(
 }
 
 @Composable
-private fun RemoteIconButton(
+internal fun RemoteIconButton(
     icon: ImageVector,
     description: String,
     onClick: () -> Unit,

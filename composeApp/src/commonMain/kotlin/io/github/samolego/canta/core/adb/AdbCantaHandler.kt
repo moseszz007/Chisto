@@ -13,6 +13,7 @@ import io.github.samolego.canta.util.LogUtils
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.mapNotNull
 import org.jetbrains.compose.resources.decodeToImageBitmap
@@ -187,15 +188,39 @@ abstract class AdbCantaHandler(protected val transport: AdbTransport) : CantaHan
         return runCatching { transport.shellBytes("screencap -p") }.getOrNull()
     }
 
-    override fun mirrorStream(width: Int, height: Int, bitRate: Int): Flow<ByteArray> =
-        if (!isConnected) {
-            emptyFlow()
-        } else {
-            transport.shellStream(
-                "screenrecord --output-format=h264 --size ${width}x$height " +
-                    "--bit-rate $bitRate --time-limit 180 -"
-            )
+    override fun mirrorStream(width: Int, height: Int, bitRate: Int): Flow<ByteArray> {
+        if (!isConnected) return emptyFlow()
+        val base = "screenrecord --output-format=h264 --size ${width}x$height " +
+            "--bit-rate $bitRate --time-limit 180"
+        // `-` is the documented stdout target, but some TV firmwares only
+        // accept a real path; try the usual aliases before giving up.
+        return flow {
+            for (target in listOf("-", "/dev/stdout", "/proc/self/fd/1")) {
+                var emitted = false
+                var h264 = false
+                runCatching {
+                    transport.shellStream("$base $target").collect { chunk ->
+                        if (!emitted && chunk.isNotEmpty()) {
+                            h264 = chunk.containsStartCode()
+                        }
+                        emitted = true
+                        emit(chunk)
+                    }
+                }
+                if (emitted && h264) break
+            }
         }
+    }
+
+    private fun ByteArray.containsStartCode(): Boolean {
+        for (i in 0..size - 3) {
+            if (this[i] == 0.toByte() && this[i + 1] == 0.toByte()) {
+                if (this[i + 2] == 1.toByte()) return true
+                if (i + 3 < size && this[i + 2] == 0.toByte() && this[i + 3] == 1.toByte()) return true
+            }
+        }
+        return false
+    }
 
     override suspend fun readFile(path: String): ByteArray? {
         if (!isConnected) return null

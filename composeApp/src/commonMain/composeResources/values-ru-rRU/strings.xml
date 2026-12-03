@@ -262,6 +262,9 @@
     <string name="tools_mirror">Зеркало (H.264)</string>
     <string name="tools_mirror_android_only">Зеркалирование доступно на Android.</string>
     <string name="tools_mirror_failed">Не удалось запустить зеркалирование.</string>
+    <string name="tools_mirror_fallback">Зеркало недоступно; показан режим скриншотов.</string>
+    <string name="tools_mirror_retry">Повторить зеркало</string>
+    <string name="tools_controls">Кнопки управления</string>
     <string name="tools_live_start">Запустить</string>
     <string name="tools_live_stop">Остановить</string>
     <string name="tools_live_hint">Нажмите по изображению, чтобы тапнуть на устройстве.</string>

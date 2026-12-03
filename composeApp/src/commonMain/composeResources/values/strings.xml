@@ -322,6 +322,9 @@
     <string name="tools_mirror">Mirroring (H.264)</string>
     <string name="tools_mirror_android_only">Mirroring is available on Android.</string>
     <string name="tools_mirror_failed">Could not start mirroring.</string>
+    <string name="tools_mirror_fallback">Mirroring is unavailable; showing the screenshot mode.</string>
+    <string name="tools_mirror_retry">Retry mirroring</string>
+    <string name="tools_controls">Remote buttons</string>
     <string name="tools_live_start">Start</string>
     <string name="tools_live_stop">Stop</string>
     <string name="tools_live_hint">Tap the image to tap on the device.</string>

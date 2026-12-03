@@ -68,10 +68,14 @@ private class MirrorSurfaceView(
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var renderSurface: Surface? = null
+    @Volatile
     private var running = false
     private var job: Job? = null
 
+    @Volatile
     private var decoder: MediaCodec? = null
+    @Volatile
+    private var frames = 0
     private var sps: ByteArray? = null
     private var pps: ByteArray? = null
     private val pending = ByteArrayOutputStream()
@@ -85,7 +89,17 @@ private class MirrorSurfaceView(
     fun setRunning(value: Boolean) {
         running = value
         if (value) {
-            if (job?.isActive != true) job = scope.launch { runLoop() }
+            if (job?.isActive != true) {
+                job = scope.launch { runLoop() }
+                scope.launch {
+                    delay(6_000)
+                    if (running && job?.isActive == true && (decoder == null || frames == 0)) {
+                        running = false
+                        job?.cancel()
+                        onErrorCallback?.invoke("No H.264 stream from the device")
+                    }
+                }
+            }
         } else {
             job?.cancel()
             job = null
@@ -199,6 +213,7 @@ private class MirrorSurfaceView(
         codec.configure(format, surface, null, 0)
         codec.start()
         decoder = codec
+        frames = 0
         pts = 0L
     }
 
@@ -223,6 +238,7 @@ private class MirrorSurfaceView(
                 MediaCodec.INFO_TRY_AGAIN_LATER -> return
                 else -> {
                     if (outputIndex >= 0) {
+                        frames++
                         codec.releaseOutputBuffer(outputIndex, true)
                     } else {
                         return

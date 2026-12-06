@@ -213,6 +213,7 @@ fun CantaTopBar(
                     onTvCleanup = onTvCleanup,
                     navigateToPage = navigateToPage,
                     showInstall = showInstall,
+                    showShell = showTools,
                     onDismiss = { showMoreOptionsMenu = false },
                 )
             },

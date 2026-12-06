@@ -5,6 +5,7 @@ import io.github.samolego.canta.core.CantaHandler
 import io.github.samolego.canta.core.DeviceConnectionFailure
 import io.github.samolego.canta.core.DeviceStats
 import io.github.samolego.canta.core.DeviceUser
+import io.github.samolego.canta.core.ShellExecution
 import io.github.samolego.canta.data.app.AppInfo
 import io.github.samolego.canta.packages.OperationResult
 import io.github.samolego.canta.packages.PackageDetails
@@ -236,17 +237,22 @@ abstract class AdbCantaHandler(protected val transport: AdbTransport) : CantaHan
     }
 
     override suspend fun runShell(command: String): String? {
+        val result = runShellCommand(command) ?: return null
+        return buildString {
+            if (result.stdout.isNotBlank()) append(result.stdout)
+            if (result.stderr.isNotBlank()) {
+                if (isNotEmpty()) append('\n')
+                append(result.stderr)
+            }
+            if (isEmpty()) append("exit ${result.exitCode}")
+        }
+    }
+
+    override suspend fun runShellCommand(command: String): ShellExecution? {
         if (!isConnected || command.isBlank()) return null
         return runCatching {
             val result = transport.shell(command)
-            buildString {
-                if (result.stdout.isNotBlank()) append(result.stdout)
-                if (result.stderr.isNotBlank()) {
-                    if (isNotEmpty()) append('\n')
-                    append(result.stderr)
-                }
-                if (isEmpty()) append("exit ${result.exitCode}")
-            }
+            ShellExecution(result.stdout, result.stderr, result.exitCode)
         }.getOrNull()
     }
 

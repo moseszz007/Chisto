@@ -38,6 +38,7 @@ fun AppDialogs(
     mainViewModel: MainViewModel,
     settingsViewModel: SettingsViewModel,
     closeApp: () -> Unit,
+    onOpenShell: (() -> Unit)? = null,
 ) {
     val showRiskDialog by settingsViewModel.showRiskDialog.collectAsStateWithLifecycle()
 
@@ -83,6 +84,7 @@ fun AppDialogs(
             onConnect = mainViewModel::connectAdb,
             onSearch = mainViewModel::discoverNearby,
             onRemoveSaved = mainViewModel::removeSavedDevice,
+            onOpenShell = onOpenShell,
             onDismiss = mainViewModel::dismissDialog,
         )
         is MainDialog.TvPlan -> TvPlanDialog(

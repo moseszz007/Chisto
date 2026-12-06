@@ -337,7 +337,7 @@
     <string name="adb_remove_device">Удалить устройство</string>
     <string name="adb_switch_device">Подключиться к устройству</string>
     <string name="adb_switch_device_description">Сохранённые устройства, поиск по сети или новый адрес.</string>
-    <string name="adb_nearby_none">Телевизоры не найдены. Убедитесь, что ТВ в той же сети Wi-Fi и с включённой сетевой отладкой, или введите его адрес ниже.</string>
+    <string name="adb_nearby_none">Телевизоры не найдены. Убедитесь, что ТВ в той же сети Wi-Fi и с включённой сетевой отладкой.</string>
     <string name="devices">Устройства</string>
     <string name="device_connection_hint">Сохранённые, найденные и ручные подключения по ADB.</string>
     <string name="device_connection_current">Текущее устройство</string>
@@ -348,6 +348,29 @@
     <string name="adb_switch_backend_title">Включите ADB по Wi-Fi</string>
     <string name="adb_switch_backend_description">Подключение к ТВ и другим устройствам работает по ADB. Переключите способ доступа — Canta перезапустится.</string>
     <string name="adb_switch_backend_action">Переключиться на ADB</string>
+    <string name="adb_tab_nearby">Рядом</string>
+    <string name="adb_tab_saved">Сохранённые</string>
+    <string name="adb_tab_manual">Вручную</string>
+    <string name="adb_enter_address">Ввести адрес</string>
+    <string name="adb_open_shell">Терминал</string>
+
+    <!-- Командная строка ADB -->
+    <string name="shell_title">ADB shell</string>
+    <string name="shell_command_hint">Команда shell</string>
+    <string name="shell_quick_commands">Быстрые команды</string>
+    <string name="shell_copy">Копировать вывод</string>
+    <string name="shell_clear">Очистить</string>
+    <string name="shell_copied">Скопировано</string>
+    <string name="shell_history">История команд</string>
+    <string name="shell_no_output">Команда выполнена без вывода.</string>
+    <string name="shell_exit_code">Код выхода: %1$d</string>
+    <string name="shell_not_connected">Нет подключения. Подключитесь к устройству по ADB.</string>
+    <string name="shell_running">Выполняется…</string>
+    <string name="shell_output_truncated">Вывод обрезан, показана последняя часть.</string>
+    <string name="shell_empty_desc">Выполняйте shell-команды на подключённом устройстве. Введите команду ниже или выберите быструю.</string>
+    <string name="shell_disconnected_title">Подключите устройство</string>
+    <string name="shell_disconnected_desc">Командная строка работает в режиме ADB по Wi-Fi. Подключитесь к устройству, чтобы выполнять shell-команды.</string>
+    <string name="shell_connect">Подключить</string>
 
     <!-- Root -->
     <string name="root_required">Требуется доступ root</string>

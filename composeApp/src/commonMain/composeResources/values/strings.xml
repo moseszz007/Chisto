@@ -399,7 +399,7 @@
     <string name="adb_switch_device_description">Saved devices, network search, or a new address.</string>
     <string
         name="adb_nearby_none"
-    >No TVs found. Make sure the TV is on the same Wi-Fi with network debugging on, or enter its address below.</string>
+    >No TVs found. Make sure the TV is on the same Wi-Fi with network debugging on.</string>
     <string name="devices">Devices</string>
     <string name="device_connection_hint">Saved, nearby and manual ADB connections.</string>
     <string name="device_connection_current">Current device</string>
@@ -412,6 +412,29 @@
         name="adb_switch_backend_description"
     >Connecting to TVs and other devices works over ADB. Switch the access method — Canta will restart.</string>
     <string name="adb_switch_backend_action">Switch to ADB</string>
+    <string name="adb_tab_nearby">Nearby</string>
+    <string name="adb_tab_saved">Saved</string>
+    <string name="adb_tab_manual">Manual</string>
+    <string name="adb_enter_address">Enter address</string>
+    <string name="adb_open_shell">Terminal</string>
+
+    <!-- ADB shell terminal -->
+    <string name="shell_title">ADB shell</string>
+    <string name="shell_command_hint">Shell command</string>
+    <string name="shell_quick_commands">Quick commands</string>
+    <string name="shell_copy">Copy output</string>
+    <string name="shell_clear">Clear</string>
+    <string name="shell_copied">Copied</string>
+    <string name="shell_history">Command history</string>
+    <string name="shell_no_output">Command finished with no output.</string>
+    <string name="shell_exit_code">Exit code: %1$d</string>
+    <string name="shell_not_connected">Not connected. Connect to a device over ADB.</string>
+    <string name="shell_running">Running…</string>
+    <string name="shell_output_truncated">Output was truncated; the last part is shown.</string>
+    <string name="shell_empty_desc">Run shell commands on the connected device. Type a command below or pick a quick one.</string>
+    <string name="shell_disconnected_title">Connect a device</string>
+    <string name="shell_disconnected_desc">The command line works in ADB over Wi-Fi mode. Connect to a device to run shell commands.</string>
+    <string name="shell_connect">Connect</string>
 
     <!-- Root setup dialog -->
     <string name="root_required">Root access required</string>

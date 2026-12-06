@@ -7,4 +7,5 @@ sealed class Screen(val route: String) {
     data object Presets : Screen("presets")
     data object Install : Screen("install")
     data object Tools : Screen("tools")
+    data object Shell : Screen("shell")
 }

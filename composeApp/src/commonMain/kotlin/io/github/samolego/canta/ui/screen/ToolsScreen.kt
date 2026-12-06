@@ -141,6 +141,7 @@ fun ToolsScreen(
             ToolModule.SHELL -> ShellModule(
                 modifier = Modifier.padding(padding),
                 handler = handler,
+                platform = platform,
             )
         }
     }

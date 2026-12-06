@@ -36,6 +36,7 @@ import io.github.samolego.canta.ui.screen.InstallScreen
 import io.github.samolego.canta.ui.screen.ToolsScreen
 import io.github.samolego.canta.ui.screen.PresetsScreen
 import io.github.samolego.canta.ui.screen.SettingsScreen
+import io.github.samolego.canta.ui.screen.ShellScreen
 import io.github.samolego.canta.ui.theme.CantaTheme
 import io.github.samolego.canta.ui.viewmodel.AppListViewModel
 import io.github.samolego.canta.ui.viewmodel.InstallViewModel
@@ -206,6 +207,14 @@ private fun CantaNavigation(deps: CantaAppDependencies, closeApp: () -> Unit) {
                     onNavigateBack = { navController.navigateUp() },
                 )
             }
+            composable(route = Screen.Shell.route) {
+                ShellScreen(
+                    handler = handler,
+                    platform = platform,
+                    onNavigateBack = { navController.navigateUp() },
+                    onConnect = mainViewModel::openDevicePanel,
+                )
+            }
         }
 
         SnackbarHost(
@@ -220,6 +229,10 @@ private fun CantaNavigation(deps: CantaAppDependencies, closeApp: () -> Unit) {
             mainViewModel = mainViewModel,
             settingsViewModel = settingsViewModel,
             closeApp = closeApp,
+            onOpenShell = {
+                mainViewModel.dismissDialog()
+                navController.navigate(Screen.Shell.route) { launchSingleTop = true }
+            },
         )
     }
 }

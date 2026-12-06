@@ -76,6 +76,13 @@ data class DeviceStats(
     val uptime: String = "",
 )
 
+/** Output of a raw shell command run from the interactive terminal. */
+data class ShellExecution(
+    val stdout: String,
+    val stderr: String,
+    val exitCode: Int,
+)
+
 /**
  * A physical device that Canta can manage over ADB (desktop) or WebUSB (web).
  *
@@ -229,6 +236,9 @@ interface CantaHandler {
 
     /** Runs a raw shell command on the connected device, or null when unsupported. */
     suspend fun runShell(command: String): String? = null
+
+    /** Runs a raw shell command and keeps stdout, stderr and the exit code. */
+    suspend fun runShellCommand(command: String): ShellExecution? = null
 
     /** Reads model, battery, storage, memory and network information. */
     suspend fun deviceStats(): DeviceStats? = null

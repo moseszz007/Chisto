@@ -111,6 +111,9 @@ class AndroidCantaHandler(
     override suspend fun runShell(command: String): String? =
         if (settings.currentBackend() == PrivilegeBackend.ADB) adb.runShell(command) else null
 
+    override suspend fun runShellCommand(command: String) =
+        if (settings.currentBackend() == PrivilegeBackend.ADB) adb.runShellCommand(command) else null
+
     override suspend fun deviceStats() =
         if (settings.currentBackend() == PrivilegeBackend.ADB) adb.deviceStats() else null
 

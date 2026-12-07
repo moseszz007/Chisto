@@ -20,6 +20,7 @@ import io.github.samolego.canta.data.restore.RestorePoint
 import io.github.samolego.canta.data.restore.RestorePointStore
 import io.github.samolego.canta.data.tv.TvCleanPlan
 import io.github.samolego.canta.data.tv.TvCleanRepository
+import io.github.samolego.canta.data.tv.TvJournal
 import io.github.samolego.canta.data.tv.TvProfileMatch
 import io.github.samolego.canta.data.tv.TvProfileRepository
 import io.github.samolego.canta.generated.resources.Res
@@ -326,7 +327,10 @@ class MainViewModel(
             return
         }
         when (action) {
-            AppAction.DISABLE -> restorePoints.save(RestorePoint(RestoreAction.DISABLE, succeeded))
+            AppAction.DISABLE -> {
+                restorePoints.save(RestorePoint(RestoreAction.DISABLE, succeeded))
+                TvJournal.recordAll(handler, succeeded)
+            }
             AppAction.UNINSTALL -> restorePoints.save(RestorePoint(RestoreAction.UNINSTALL, succeeded))
             // Enabling or reinstalling is itself the undo: nothing left to restore.
             AppAction.ENABLE, AppAction.REINSTALL -> restorePoints.clear()

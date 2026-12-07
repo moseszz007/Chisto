@@ -41,6 +41,10 @@ import io.github.samolego.canta.generated.resources.tools_apply
 import io.github.samolego.canta.generated.resources.tools_battery
 import io.github.samolego.canta.generated.resources.tools_device_info
 import io.github.samolego.canta.generated.resources.tools_dns
+import io.github.samolego.canta.generated.resources.tools_dns_adguard
+import io.github.samolego.canta.generated.resources.tools_dns_adguard_checking
+import io.github.samolego.canta.generated.resources.tools_dns_adguard_failed
+import io.github.samolego.canta.generated.resources.tools_dns_adguard_on
 import io.github.samolego.canta.generated.resources.tools_dns_apply
 import io.github.samolego.canta.generated.resources.tools_dns_auto
 import io.github.samolego.canta.generated.resources.tools_dns_custom
@@ -78,7 +82,9 @@ import io.github.samolego.canta.generated.resources.tools_intent_sent
 import io.github.samolego.canta.generated.resources.tools_send_broadcast
 import io.github.samolego.canta.generated.resources.tools_start_activity
 import io.github.samolego.canta.generated.resources.tools_start_service
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -263,6 +269,36 @@ internal fun SystemModule(
                 }
                 OutlinedButton(onClick = { setDns("hostname", dnsInput.ifBlank { dnsHost }) }) {
                     Text(stringResource(Res.string.tools_dns_custom))
+                }
+                OutlinedButton(onClick = {
+                    scope.launch {
+                        val beforeMode = handler.runShell("settings get global private_dns_mode").orEmpty().trim()
+                        val beforeSpec = handler.runShell("settings get global private_dns_specifier").orEmpty().trim()
+                        handler.runShell("settings put global private_dns_specifier dns.adguard-dns.com")
+                        handler.runShell("settings put global private_dns_mode hostname")
+                        platform.showMessage(getString(Res.string.tools_dns_adguard_checking))
+                        delay(2500)
+                        val ping = handler.runShell("ping -c 1 -W 2 connectivitycheck.gstatic.com 2>&1").orEmpty()
+                        val ok = ping.contains("PING", ignoreCase = true) || ping.contains("bytes from", ignoreCase = true)
+                        if (ok) {
+                            platform.showMessage(getString(Res.string.tools_dns_adguard_on))
+                        } else {
+                            if (beforeMode.isBlank() || beforeMode == "null") {
+                                handler.runShell("settings delete global private_dns_mode")
+                            } else {
+                                handler.runShell("settings put global private_dns_mode $beforeMode")
+                            }
+                            if (beforeSpec.isBlank() || beforeSpec == "null") {
+                                handler.runShell("settings delete global private_dns_specifier")
+                            } else {
+                                handler.runShell("settings put global private_dns_specifier ${shellQuote(beforeSpec)}")
+                            }
+                            platform.showMessage(getString(Res.string.tools_dns_adguard_failed))
+                        }
+                        refresh()
+                    }
+                }) {
+                    Text(stringResource(Res.string.tools_dns_adguard))
                 }
             }
             Row(

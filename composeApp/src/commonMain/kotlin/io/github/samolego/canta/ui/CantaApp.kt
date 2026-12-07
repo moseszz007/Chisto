@@ -222,6 +222,7 @@ private fun CantaNavigation(deps: CantaAppDependencies, closeApp: () -> Unit) {
                     handler = handler,
                     platform = platform,
                     onNavigateBack = { navController.navigateUp() },
+                    onDataChanged = { appListViewModel.loadApps() },
                 )
             }
             composable(route = Screen.Shell.route) {

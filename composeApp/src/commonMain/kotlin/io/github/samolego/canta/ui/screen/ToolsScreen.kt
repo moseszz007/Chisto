@@ -17,10 +17,15 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.BugReport
 import androidx.compose.material.icons.filled.Folder
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Keyboard
 import androidx.compose.material.icons.filled.Memory
+import androidx.compose.material.icons.filled.Replay
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.SettingsRemote
+import androidx.compose.material.icons.filled.SmartDisplay
 import androidx.compose.material.icons.filled.Terminal
 import androidx.compose.material.icons.filled.Tv
 import androidx.compose.material3.Icon
@@ -45,10 +50,18 @@ import io.github.samolego.canta.generated.resources.Res
 import io.github.samolego.canta.generated.resources.tools
 import io.github.samolego.canta.generated.resources.tools_files
 import io.github.samolego.canta.generated.resources.tools_files_desc
+import io.github.samolego.canta.generated.resources.tools_keyboard
+import io.github.samolego.canta.generated.resources.tools_keyboard_desc
+import io.github.samolego.canta.generated.resources.tools_launcher
+import io.github.samolego.canta.generated.resources.tools_launcher_desc
 import io.github.samolego.canta.generated.resources.tools_processes
 import io.github.samolego.canta.generated.resources.tools_processes_desc
 import io.github.samolego.canta.generated.resources.tools_remote
 import io.github.samolego.canta.generated.resources.tools_remote_desc
+import io.github.samolego.canta.generated.resources.tools_report
+import io.github.samolego.canta.generated.resources.tools_report_desc
+import io.github.samolego.canta.generated.resources.tools_restore
+import io.github.samolego.canta.generated.resources.tools_restore_desc
 import io.github.samolego.canta.generated.resources.tools_screen
 import io.github.samolego.canta.generated.resources.tools_screen_desc
 import io.github.samolego.canta.generated.resources.tools_shell
@@ -56,6 +69,8 @@ import io.github.samolego.canta.generated.resources.tools_shell_desc
 import io.github.samolego.canta.generated.resources.tools_system
 import io.github.samolego.canta.generated.resources.tools_system_desc
 import io.github.samolego.canta.generated.resources.tools_unavailable
+import io.github.samolego.canta.generated.resources.tools_youtube
+import io.github.samolego.canta.generated.resources.tools_youtube_desc
 import io.github.samolego.canta.ui.component.ScreenTopBar
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
@@ -70,6 +85,11 @@ internal enum class ToolModule(
     FILES(Icons.Default.Folder, Res.string.tools_files, Res.string.tools_files_desc),
     PROCESSES(Icons.Default.Memory, Res.string.tools_processes, Res.string.tools_processes_desc),
     SYSTEM(Icons.Default.Settings, Res.string.tools_system, Res.string.tools_system_desc),
+    REPORT(Icons.Default.BugReport, Res.string.tools_report, Res.string.tools_report_desc),
+    RESTORE(Icons.Default.Replay, Res.string.tools_restore, Res.string.tools_restore_desc),
+    LAUNCHER(Icons.Default.Home, Res.string.tools_launcher, Res.string.tools_launcher_desc),
+    KEYBOARD(Icons.Default.Keyboard, Res.string.tools_keyboard, Res.string.tools_keyboard_desc),
+    YOUTUBE(Icons.Default.SmartDisplay, Res.string.tools_youtube, Res.string.tools_youtube_desc),
     SHELL(Icons.Default.Terminal, Res.string.tools_shell, Res.string.tools_shell_desc),
 }
 
@@ -78,6 +98,7 @@ fun ToolsScreen(
     handler: CantaHandler,
     platform: CantaPlatform,
     onNavigateBack: () -> Unit,
+    onDataChanged: () -> Unit = {},
 ) {
     var moduleName by rememberSaveable { mutableStateOf<String?>(null) }
     val module = moduleName?.let { name -> ToolModule.entries.firstOrNull { it.name == name } }
@@ -134,6 +155,32 @@ fun ToolsScreen(
                 handler = handler,
             )
             ToolModule.SYSTEM -> SystemModule(
+                modifier = Modifier.padding(padding),
+                handler = handler,
+                platform = platform,
+            )
+            ToolModule.REPORT -> ReportModule(
+                modifier = Modifier.padding(padding),
+                handler = handler,
+                platform = platform,
+            )
+            ToolModule.RESTORE -> RestoreModule(
+                modifier = Modifier.padding(padding),
+                handler = handler,
+                platform = platform,
+                onDataChanged = onDataChanged,
+            )
+            ToolModule.LAUNCHER -> LauncherModule(
+                modifier = Modifier.padding(padding),
+                handler = handler,
+                platform = platform,
+            )
+            ToolModule.KEYBOARD -> KeyboardModule(
+                modifier = Modifier.padding(padding),
+                handler = handler,
+                platform = platform,
+            )
+            ToolModule.YOUTUBE -> YouTubeModule(
                 modifier = Modifier.padding(padding),
                 handler = handler,
                 platform = platform,

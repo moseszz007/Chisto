@@ -57,7 +57,13 @@ Create a `key.properties` file with your keystore to sign release builds.
 - Three privilege backends: Shizuku, root (`su`) and ADB over Wi-Fi for remote devices
 - **Disable by default** (apps stay installed and keep their data) with a Disabled tab to switch them back on
 - **Restore point**: one tap to undo the last disable/uninstall
-- **TV clean-up plan**: platform profiles from ChistyTV (by-sonic/chistytv), matched by brand/device
+- **TV clean-up database**: ChistyTV platform package lists (161 packages, 9 platforms) with recommended/optional apps and system protections; model profiles are a fallback
+- **On-device journal**: restore apps disabled by Chisto, even after reconnecting
+- **TV report** with copy support
+- **AdGuard DNS** one-click with a connectivity check and rollback
+- **CleanYourTV Launcher** install and set as home
+- **LeanKey** keyboard install, switch and restore
+- **SmartTube + Happ** install and Happ subscription import
 - **mDNS discovery** of TVs advertising wireless debugging
 - "Select All" functionality
 - Quick category filters
@@ -80,5 +86,6 @@ Create a `key.properties` file with your keystore to sign release builds.
 
 The TV clean-up profiles are derived from [ChistyTV](https://github.com/by-sonic/chistytv)
 (MIT, by-sonic), based on the CleanYourTV community lists (MIT), and bundled as
-`composeApp/src/commonMain/composeResources/files/tv-profiles.json`.
-Canta only reads the data: it never replaces the TV launcher.
+`composeApp/src/commonMain/composeResources/files/tv-profiles.json` and
+`composeApp/src/commonMain/composeResources/files/chistytv-packages.json`.
+The bundled CleanYourTV Launcher is installed only when the user asks; Chisto never replaces the launcher automatically.

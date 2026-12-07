@@ -16,11 +16,11 @@ The TV build uses a separate app id, so both can be installed at once.
 
 ## Download
 
-Latest release: **[Chisto 4.2.3](https://github.com/moseszz007/Chisto/releases/tag/v4.2.3)**
+Latest release: **[Chisto 4.3.0](https://github.com/moseszz007/Chisto/releases/tag/v4.3.0)**
 
-- [Phone / tablet - androidApp-phone-release.apk](https://github.com/moseszz007/Chisto/releases/download/v4.2.3/androidApp-phone-release.apk)
-- [Android TV / box - androidApp-tv-release.apk](https://github.com/moseszz007/Chisto/releases/download/v4.2.3/androidApp-tv-release.apk)
-- [SHA256 checksums](https://github.com/moseszz007/Chisto/releases/download/v4.2.3/SHA256SUMS.txt)
+- [Phone / tablet - androidApp-phone-release.apk](https://github.com/moseszz007/Chisto/releases/download/v4.3.0/androidApp-phone-release.apk)
+- [Android TV / box - androidApp-tv-release.apk](https://github.com/moseszz007/Chisto/releases/download/v4.3.0/androidApp-tv-release.apk)
+- [SHA256 checksums](https://github.com/moseszz007/Chisto/releases/download/v4.3.0/SHA256SUMS.txt)
 
 Both APKs are signed. The package name is kept from Canta, so updates install over the previous version and keep settings and Shizuku access.
 
@@ -57,7 +57,7 @@ Create a `key.properties` file with your keystore to sign release builds.
 - Three privilege backends: Shizuku, root (`su`) and ADB over Wi-Fi for remote devices
 - **Disable by default** (apps stay installed and keep their data) with a Disabled tab to switch them back on
 - **Restore point**: one tap to undo the last disable/uninstall
-- **TV clean-up plan**: 173 tested profiles (47 brands) from Clean Your TV, matched by model/brand/SDK
+- **TV clean-up plan**: platform profiles from ChistyTV (by-sonic/chistytv), matched by brand/device
 - **mDNS discovery** of TVs advertising wireless debugging
 - "Select All" functionality
 - Quick category filters
@@ -78,7 +78,7 @@ Create a `key.properties` file with your keystore to sign release builds.
 
 ## Credits
 
-The TV clean-up profiles come from [Clean Your TV](https://github.com/Gathin23/cleanyourtv)
-(MIT), converted to JSON by the [Clean Your TV app](https://github.com/udhaykumarbala/cleanyourtv-app)
-(MIT) and bundled as `composeApp/src/commonMain/composeResources/files/tv-profiles.json`.
+The TV clean-up profiles are derived from [ChistyTV](https://github.com/by-sonic/chistytv)
+(MIT, by-sonic), based on the CleanYourTV community lists (MIT), and bundled as
+`composeApp/src/commonMain/composeResources/files/tv-profiles.json`.
 Canta only reads the data: it never replaces the TV launcher.

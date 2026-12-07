@@ -18,6 +18,8 @@ import io.github.samolego.canta.data.app.PROTECTED_PACKAGES
 import io.github.samolego.canta.data.restore.RestoreAction
 import io.github.samolego.canta.data.restore.RestorePoint
 import io.github.samolego.canta.data.restore.RestorePointStore
+import io.github.samolego.canta.data.tv.TvCleanPlan
+import io.github.samolego.canta.data.tv.TvCleanRepository
 import io.github.samolego.canta.data.tv.TvProfileMatch
 import io.github.samolego.canta.data.tv.TvProfileRepository
 import io.github.samolego.canta.generated.resources.Res
@@ -90,6 +92,9 @@ sealed interface MainDialog {
         val notInstalledCount: Int,
         val manual: Boolean = false,
     ) : MainDialog
+
+    /** ChistyTV package-db cleanup plan (platform rules). */
+    data class TvClean(val plan: TvCleanPlan) : MainDialog
 }
 
 /** One app in a [MainDialog.TvPlan]. */
@@ -107,6 +112,7 @@ class MainViewModel(
     private val appList: AppListViewModel,
     private val restorePoints: RestorePointStore,
     private val tvProfiles: TvProfileRepository,
+    private val tvClean: TvCleanRepository = TvCleanRepository(),
 ) : ViewModel() {
 
     var dialog by mutableStateOf<MainDialog?>(null)
@@ -359,6 +365,28 @@ class MainViewModel(
     }
 
     // TV profiles (ChistyTV project data).
+
+    /** Shows the ChistyTV package-db cleanup plan for the connected device. */
+    fun openTvClean() {
+        viewModelScope.launch {
+            if (!handler.isAuthorized) {
+                openConnectionFlow()
+                return@launch
+            }
+            if (appList.apps.isEmpty()) appList.loadApps().join()
+            val plan = tvClean.plan(handler.deviceProperties(), appList.apps)
+            dialog = MainDialog.TvClean(plan)
+        }
+    }
+
+    /** Selects the chosen packages and runs the normal disable flow. */
+    fun applyTvClean(ids: List<String>) {
+        if (ids.isEmpty()) return
+        appList.selectedApps.clear()
+        appList.selectedApps.addAll(ids)
+        dismissDialog()
+        applyToSelected(AppsType.INSTALLED)
+    }
 
     /** Matches the connected device against the bundled profiles and shows the plan. */
     fun openTvPlan() {

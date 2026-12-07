@@ -96,6 +96,12 @@ fun AppDialogs(
             onRetry = mainViewModel::openTvProfilePicker,
             onDismiss = mainViewModel::dismissDialog,
         )
+        is MainDialog.TvClean -> TvCleanDialog(
+            plan = dialog.plan,
+            onApply = mainViewModel::applyTvClean,
+            onOpenProfile = mainViewModel::openTvPlan,
+            onDismiss = mainViewModel::dismissDialog,
+        )
         is MainDialog.TvPlan -> TvPlanDialog(
             plan = dialog,
             onApply = mainViewModel::applyTvPlan,

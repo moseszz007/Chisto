@@ -130,6 +130,7 @@ abstract class AdbCantaHandler(protected val transport: AdbTransport) : CantaHan
             REGEX_GETPROP.findAll(output).forEach { put(it.groupValues[1], it.groupValues[2]) }
         }
         val wanted = mapOf(
+            "manufacturer" to all["ro.product.manufacturer"].orEmpty(),
             "brand" to all["ro.product.brand"].orEmpty(),
             "model" to all["ro.product.model"].orEmpty(),
             "name" to all["ro.product.name"].orEmpty(),

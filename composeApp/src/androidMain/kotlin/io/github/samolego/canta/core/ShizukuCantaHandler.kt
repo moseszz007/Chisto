@@ -128,6 +128,7 @@ class ShizukuCantaHandler(
         packageManager.getInfoForPackage(packageName) != null
 
     override suspend fun deviceProperties(): Map<String, String> = mapOf(
+        "manufacturer" to Build.MANUFACTURER.orEmpty(),
         "brand" to Build.BRAND.orEmpty(),
         "model" to Build.MODEL.orEmpty(),
         "name" to Build.PRODUCT.orEmpty(),

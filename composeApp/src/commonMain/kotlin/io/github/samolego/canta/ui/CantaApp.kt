@@ -104,7 +104,7 @@ private fun CantaNavigation(deps: CantaAppDependencies, closeApp: () -> Unit) {
                     appCount = appListViewModel.apps.count { !it.isUninstalled },
                     onOpenApps = { navController.navigate(Screen.Main.route) },
                     onOpenDevices = mainViewModel::openConnectionFlow,
-                    onOpenTvCleanup = mainViewModel::openTvPlan,
+                    onOpenTvCleanup = mainViewModel::openTvClean,
                     onOpenTools = { navController.navigate(Screen.Tools.route) },
                     onOpenShell = { navController.navigate(Screen.Shell.route) },
                     onOpenPresets = { navController.navigate(Screen.Presets.route) },

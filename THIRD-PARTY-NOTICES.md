@@ -1,20 +1,21 @@
 # Third-party notices
 
-## Clean Your TV
+## ChistyTV
 
-The TV clean-up profiles bundled in
-`composeApp/src/commonMain/composeResources/files/tv-profiles.json` come from
-the **Clean Your TV** project:
+The TV clean-up profiles bundled in `composeApp/src/commonMain/composeResources/files/tv-profiles.json` and the platform package database in `composeApp/src/commonMain/composeResources/files/chistytv-packages.json` are derived from the **ChistyTV** project:
+
+- https://github.com/by-sonic/chistytv (platform package lists)
+
+ChistyTV is based on the CleanYourTV community lists:
 
 - https://github.com/Gathin23/cleanyourtv (community TV lists and launcher)
-- https://github.com/udhaykumarbala/cleanyourtv-app (the JSON conversion used here)
 
 Both are published under the MIT licence:
 
 ```
 MIT License
 
-Copyright (c) Clean Your TV contributors
+Copyright (c) ChistyTV / Clean Your TV contributors
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -35,5 +36,5 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-Canta only reads this data. It does not include or replace the Clean Your TV
-launcher.
+Canta only reads this data. It does not include or replace the ChistyTV
+application or the Clean Your TV launcher.

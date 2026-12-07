@@ -99,7 +99,7 @@ fun MainScreen(
         topBar = {
             CantaTopBar(
                 openBadgesInfoDialog = mainViewModel::showBadgesExplanation,
-                onTvCleanup = mainViewModel::openTvPlan,
+                onTvCleanup = mainViewModel::openTvClean,
                 navigateToPage = navigateToPage,
                 onOpenDevices = onOpenDevices,
                 onHome = onNavigateHome,

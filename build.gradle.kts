@@ -1,3 +1,5 @@
+// Root build script. Module-specific configuration lives in each module.
+// Repositories are configured in settings.gradle.kts.
 plugins {
     alias(libs.plugins.android.application) apply false
     alias(libs.plugins.android.library) apply false

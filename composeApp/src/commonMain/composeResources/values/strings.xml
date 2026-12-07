@@ -54,8 +54,8 @@
         name="use_uninstall_setting_description"
     >Off: the trash button disables apps, which can be undone instantly. On: it removes them for the user, like before.</string>
 
-    <!-- Clean Your TV profiles -->
-    <string name="tv_cleanup">TV clean-up (Clean Your TV)</string>
+    <!-- Chisto TV profiles -->
+    <string name="tv_cleanup">TV clean-up (Chisto TV)</string>
     <string name="tv_plan_apply">Disable these apps</string>
     <string name="tv_plan_tested_by">Tested by %1$s</string>
     <string name="tv_plan_summary">%1$d apps to disable, %2$d left as optional</string>
@@ -65,7 +65,17 @@
     <string name="tv_profile_no_device">Couldn't read the connected device's model.</string>
     <string
         name="tv_profile_not_found"
-    >No tested Clean Your TV profile matches this device. Pick apps manually instead.</string>
+    >No tested Chisto TV profile matches this device. Pick apps manually instead.</string>
+    <string name="tv_profile_pick_title">Chisto TV profile</string>
+    <string name="tv_profile_pick_hint">Search by brand, model or device code</string>
+    <string name="tv_profile_pick_empty">No profiles found</string>
+    <string name="tv_profile_found_count">Profiles found: %1$d</string>
+    <string name="tv_profile_detected">Connected device: %1$s</string>
+    <string name="tv_profile_detected_unknown">Couldn't detect the connected device's model — pick a profile manually.</string>
+    <string name="tv_profile_catalog_error">Couldn't load the Chisto TV profile catalog.</string>
+    <string name="tv_profile_choose_another">Choose another profile</string>
+    <string name="tv_profile_retry">Retry</string>
+    <string name="tv_plan_manual_warning">Profile selected manually. Review the app list before applying.</string>
     <string name="only_system">Only system</string>
     <string name="no_apps_found">No apps found</string>
     <string name="loading_apps">Loading apps</string>

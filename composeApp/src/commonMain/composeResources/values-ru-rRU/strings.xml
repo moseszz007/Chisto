@@ -38,8 +38,8 @@
     <string name="use_uninstall_setting">Удалять вместо отключения</string>
     <string name="use_uninstall_setting_description">Выкл.: кнопка отключает приложения, и это можно сразу отменить. Вкл.: удаляет их для пользователя, как раньше.</string>
 
-    <!-- Профили Clean Your TV -->
-    <string name="tv_cleanup">Очистка ТВ (Clean Your TV)</string>
+    <!-- Профили Чисто ТВ -->
+    <string name="tv_cleanup">Очистка ТВ (Чисто ТВ)</string>
     <string name="tv_plan_apply">Отключить эти приложения</string>
     <string name="tv_plan_tested_by">Проверено: %1$s</string>
     <string name="tv_plan_summary">Отключить приложений: %1$d, необязательных: %2$d</string>
@@ -47,7 +47,17 @@
     <string name="tv_plan_none">Для этого устройства нечего отключать.</string>
     <string name="tv_plan_more">…и ещё %1$d</string>
     <string name="tv_profile_no_device">Не удалось определить модель подключённого устройства.</string>
-    <string name="tv_profile_not_found">Для этого устройства нет проверенного профиля Clean Your TV. Выберите приложения вручную.</string>
+    <string name="tv_profile_not_found">Для этого устройства нет проверенного профиля Чисто ТВ. Выберите приложения вручную.</string>
+    <string name="tv_profile_pick_title">Профиль Чисто ТВ</string>
+    <string name="tv_profile_pick_hint">Поиск по бренду, модели или коду устройства</string>
+    <string name="tv_profile_pick_empty">Профили не найдены</string>
+    <string name="tv_profile_found_count">Найдено профилей: %1$d</string>
+    <string name="tv_profile_detected">Подключённое устройство: %1$s</string>
+    <string name="tv_profile_detected_unknown">Модель подключённого устройства не определена — выберите профиль вручную.</string>
+    <string name="tv_profile_catalog_error">Не удалось загрузить каталог профилей Чисто ТВ.</string>
+    <string name="tv_profile_choose_another">Выбрать другой профиль</string>
+    <string name="tv_profile_retry">Повторить</string>
+    <string name="tv_plan_manual_warning">Профиль выбран вручную. Проверьте список приложений перед применением.</string>
     <string name="only_system">Только системные</string>
     <string name="no_apps_found">Приложения не найдены</string>
     <string name="loading_apps">Загрузка приложений</string>

@@ -13,12 +13,10 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Clear
-import androidx.compose.material.icons.filled.Devices
 import androidx.compose.material.icons.filled.Eco
 import androidx.compose.material.icons.filled.FilterAlt
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.SettingsRemote
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -48,12 +46,10 @@ import io.github.samolego.canta.generated.resources.Res
 import io.github.samolego.canta.generated.resources.app_subtitle
 import io.github.samolego.canta.generated.resources.back
 import io.github.samolego.canta.generated.resources.clear_search
-import io.github.samolego.canta.generated.resources.devices
 import io.github.samolego.canta.generated.resources.filter
 import io.github.samolego.canta.generated.resources.more_options
 import io.github.samolego.canta.generated.resources.search
 import io.github.samolego.canta.generated.resources.search_apps
-import io.github.samolego.canta.generated.resources.tools
 import io.github.samolego.canta.ui.menu.FiltersMenu
 import io.github.samolego.canta.ui.menu.MoreOptionsMenu
 import io.github.samolego.canta.ui.viewmodel.AppListViewModel
@@ -68,9 +64,8 @@ fun CantaTopBar(
     appListViewModel: AppListViewModel,
     showInstall: Boolean = false,
     onOpenDevices: (() -> Unit)? = null,
-    showDeviceButton: Boolean = onOpenDevices != null,
+    onHome: (() -> Unit)? = null,
     showTools: Boolean = false,
-    onOpenTools: () -> Unit = {},
 ) {
     var showMoreOptionsMenu by remember { mutableStateOf(false) }
     var showFiltersMenu by remember { mutableStateOf(false) }
@@ -79,6 +74,15 @@ fun CantaTopBar(
 
     Column {
         TopAppBar(
+            navigationIcon = {
+                if (onHome != null) {
+                    IconClickButton(
+                        onClick = onHome,
+                        icon = Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = stringResource(Res.string.back),
+                    )
+                }
+            },
             title = {
                 Box(contentAlignment = Alignment.CenterStart, modifier = Modifier.fillMaxWidth()) {
                     Crossfade(targetState = searchActive, label = "topBarSearch") { active ->
@@ -159,14 +163,6 @@ fun CantaTopBar(
                 }
             },
             actions = {
-                if (showDeviceButton && onOpenDevices != null) {
-                    IconClickButton(
-                        onClick = onOpenDevices,
-                        icon = Icons.Default.Devices,
-                        contentDescription = stringResource(Res.string.devices),
-                    )
-                }
-
                 IconClickButton(
                     onClick = {
                         if (searchActive) {
@@ -180,14 +176,6 @@ fun CantaTopBar(
                         if (searchActive) Res.string.clear_search else Res.string.search
                     ),
                 )
-
-                if (showTools) {
-                    IconClickButton(
-                        onClick = onOpenTools,
-                        icon = Icons.Default.SettingsRemote,
-                        contentDescription = stringResource(Res.string.tools),
-                    )
-                }
 
                 IconClickButton(
                     onClick = { showFiltersMenu = !showFiltersMenu },
@@ -214,6 +202,7 @@ fun CantaTopBar(
                     navigateToPage = navigateToPage,
                     showInstall = showInstall,
                     showShell = showTools,
+                    onOpenDevices = onOpenDevices,
                     onDismiss = { showMoreOptionsMenu = false },
                 )
             },

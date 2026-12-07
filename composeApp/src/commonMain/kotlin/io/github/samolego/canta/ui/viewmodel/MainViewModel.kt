@@ -201,6 +201,21 @@ class MainViewModel(
         }
     }
 
+    /** Opens the most appropriate connection flow for the current backend/state. */
+    fun openConnectionFlow() {
+        when {
+            handler.isAuthorized -> {
+                if (handler.backend == PrivilegeBackend.ADB) openDevicePanel()
+            }
+            handler.isManualAdb() -> openAdbConnect { appList.loadApps() }
+            handler.requiresDeviceSelection -> openDeviceChooser { appList.loadApps() }
+            else -> {
+                afterConnect = { appList.loadApps() }
+                dialog = MainDialog.PrivilegeSetup
+            }
+        }
+    }
+
     /**
      * The "Devices" button in the top bar: opens the ADB connection panel on
      * Android, the USB/WebUSB picker elsewhere, or offers to switch to the ADB

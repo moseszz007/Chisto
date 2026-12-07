@@ -326,6 +326,24 @@
     <string name="tools_intent_sent">Intent отправлен</string>
     <string name="tools_intent_failed">Intent не выполнен</string>
 
+    <!-- Главный экран-меню -->
+    <string name="home_apps">Приложения</string>
+    <string name="home_apps_subtitle">Управление установленными приложениями (%1$d)</string>
+    <string name="home_tv_subtitle">Найти профиль и отключить лишнее на ТВ</string>
+    <string name="home_connection_subtitle">Подключение к устройству через ADB или Shizuku</string>
+    <string name="home_tools_subtitle">Пульт, экран, файлы и инструменты устройства</string>
+    <string name="home_terminal_subtitle">Выполнение shell-команд на устройстве</string>
+    <string name="home_presets_subtitle">Сохранённые списки для быстрой настройки</string>
+    <string name="home_install_subtitle">Установка наборов APK на подключённое устройство</string>
+    <string name="home_settings_subtitle">Способ доступа, поведение и внешний вид</string>
+    <string name="home_logs_subtitle">Диагностика и подробности ошибок</string>
+    <string name="home_not_connected">Нет подключения</string>
+    <string name="home_connect">Подключить</string>
+    <string name="home_change">Сменить</string>
+    <string name="home_section_main">Основное</string>
+    <string name="home_section_more">Ещё</string>
+    <string name="home_need_connection">Нужно подключение</string>
+
     <!-- Главный экран -->
     <string name="app_subtitle">Управление приложениями</string>
     <string name="empty_state_title">Ничего не найдено</string>

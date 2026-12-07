@@ -2,6 +2,7 @@ package io.github.samolego.canta.ui.menu
 
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Devices
 import androidx.compose.material.icons.filled.InstallMobile
 import androidx.compose.material.icons.filled.SettingsRemote
 import androidx.compose.material.icons.filled.Terminal
@@ -15,6 +16,7 @@ import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.samolego.canta.generated.resources.Res
 import io.github.samolego.canta.generated.resources.badge_info
+import io.github.samolego.canta.generated.resources.devices
 import io.github.samolego.canta.generated.resources.install_apks_menu
 import io.github.samolego.canta.generated.resources.logs
 import io.github.samolego.canta.generated.resources.presets
@@ -33,6 +35,7 @@ fun MoreOptionsMenu(
         onDismiss: () -> Unit,
         showInstall: Boolean = false,
         showShell: Boolean = false,
+        onOpenDevices: (() -> Unit)? = null,
 ) {
 
     DropdownMenu(
@@ -50,6 +53,15 @@ fun MoreOptionsMenu(
                 }
             )
         }
+
+        DropdownMenuItem(
+            text = { Text(stringResource(Res.string.devices)) },
+            leadingIcon = { Icon(Icons.Default.Devices, contentDescription = null) },
+            onClick = {
+                onOpenDevices?.invoke()
+                onDismiss()
+            }
+        )
 
         // Remote, screenshot, device info and shell for the connected device.
         DropdownMenuItem(
@@ -72,7 +84,7 @@ fun MoreOptionsMenu(
             )
         }
 
-        // Clean Your TV profile for the connected TV.
+        // ChistyTV profile for the connected TV.
         DropdownMenuItem(
                 text = { Text(stringResource(Res.string.tv_cleanup)) },
                 onClick = {

@@ -3,8 +3,8 @@ package io.github.samolego.canta.ui.screen
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -23,8 +23,10 @@ import androidx.compose.foundation.pager.PagerState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Block
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.InstallMobile
-import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -46,18 +48,16 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.samolego.canta.core.CantaHandler
 import io.github.samolego.canta.core.CantaPlatform
-import io.github.samolego.canta.core.DeviceDiscovery
-import io.github.samolego.canta.data.app.AppBadgeInfo
 import io.github.samolego.canta.data.app.Filter
 import io.github.samolego.canta.generated.resources.Res
 import io.github.samolego.canta.generated.resources.disable
 import io.github.samolego.canta.generated.resources.enable
 import io.github.samolego.canta.generated.resources.reinstall
+import io.github.samolego.canta.generated.resources.uninstall
 import io.github.samolego.canta.ui.AppsType
 import io.github.samolego.canta.ui.component.AppList
 import io.github.samolego.canta.ui.component.CantaTopBar
 import io.github.samolego.canta.ui.component.fab.PresetEditFAB
-import io.github.samolego.canta.ui.navigation.Screen
 import io.github.samolego.canta.ui.viewmodel.AppListViewModel
 import io.github.samolego.canta.ui.viewmodel.MainViewModel
 import io.github.samolego.canta.ui.viewmodel.SettingsViewModel
@@ -78,6 +78,7 @@ fun MainScreen(
     onPresetEditFinish: () -> Unit,
     navigateToPage: (route: String) -> Unit,
     onOpenDevices: () -> Unit,
+    onNavigateHome: () -> Unit,
     enableSelectAll: Boolean,
 ) {
     // Pager state is hoisted to CantaNavigation so preset-applying knows the tab.
@@ -88,12 +89,8 @@ fun MainScreen(
         // tabs. The first emission is skipped: returning from the Presets screen
         // recomposes MainScreen, and an applied preset populates the selection
         // just before that navigation.
-        snapshotFlow { pagerState.currentPage }.drop(1).collect { page ->
-            appListViewModel.selectedFilter = if (AppsType.entries[page] == AppsType.INSTALLED) {
-                Filter.fromBadgeInfo(AppBadgeInfo.RECOMMENDED)
-            } else {
-                Filter.any
-            }
+        snapshotFlow { pagerState.currentPage }.drop(1).collect {
+            appListViewModel.selectedFilter = Filter.any
             appListViewModel.selectedApps.clear()
         }
     }
@@ -105,22 +102,26 @@ fun MainScreen(
                 onTvCleanup = mainViewModel::openTvPlan,
                 navigateToPage = navigateToPage,
                 onOpenDevices = onOpenDevices,
+                onHome = onNavigateHome,
                 appListViewModel = appListViewModel,
                 showInstall = handler.supportsApkInstall,
-                showDeviceButton = handler.deviceDiscovery != DeviceDiscovery.None ||
-                    platform.supportsBackendSelection,
                 showTools = handler.supportsTools,
-                onOpenTools = { navigateToPage(Screen.Tools.route) },
+            )
+        },
+        bottomBar = {
+            SelectionActionBar(
+                visible = appListViewModel.selectedApps.isNotEmpty() && !presetEditMode,
+                appsType = selectedAppsType,
+                onDisable = { mainViewModel.applyToSelected(AppsType.INSTALLED) },
+                onUninstall = { mainViewModel.uninstallSelected(AppsType.INSTALLED) },
+                onEnable = { mainViewModel.applyToSelected(AppsType.DISABLED) },
+                onReinstall = { mainViewModel.applyToSelected(AppsType.UNINSTALLED) },
             )
         },
         floatingActionButton = {
-            MainFab(
-                visible = appListViewModel.selectedApps.isNotEmpty(),
-                presetEditMode = presetEditMode,
-                appsType = selectedAppsType,
-                onPresetEditFinish = onPresetEditFinish,
-                onClick = { mainViewModel.applyToSelected(selectedAppsType) },
-            )
+            if (presetEditMode) {
+                PresetEditFAB(onPresetEditFinish = onPresetEditFinish)
+            }
         },
         containerColor = MaterialTheme.colorScheme.background,
         contentWindowInsets = WindowInsets(0, 0, 0, 0)
@@ -138,6 +139,7 @@ fun MainScreen(
                     platform = platform,
                     handler = handler,
                     enableSelectAll = enableSelectAll,
+                    onDisableSelected = { mainViewModel.applyToSelected(AppsType.INSTALLED) },
                     onUninstallSelected = { mainViewModel.uninstallSelected(AppsType.INSTALLED) },
                 )
             }
@@ -146,51 +148,80 @@ fun MainScreen(
 }
 
 @Composable
-private fun MainFab(
+private fun SelectionActionBar(
     visible: Boolean,
-    presetEditMode: Boolean,
     appsType: AppsType,
-    onPresetEditFinish: () -> Unit,
-    onClick: () -> Unit,
+    onDisable: () -> Unit,
+    onUninstall: () -> Unit,
+    onEnable: () -> Unit,
+    onReinstall: () -> Unit,
 ) {
     AnimatedVisibility(
         visible = visible,
-        enter = fadeIn() + scaleIn(),
-        exit = fadeOut() + scaleOut()
+        enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
+        exit = slideOutVertically(targetOffsetY = { it }) + fadeOut(),
     ) {
-        if (presetEditMode) {
-            PresetEditFAB(onPresetEditFinish = onPresetEditFinish)
-            return@AnimatedVisibility
+        Surface(
+            shape = MaterialTheme.shapes.extraLarge,
+            tonalElevation = 3.dp,
+            shadowElevation = 8.dp,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 8.dp)
+                .navigationBarsPadding(),
+        ) {
+            Row(
+                modifier = Modifier.padding(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                when (appsType) {
+                    AppsType.INSTALLED -> {
+                        Button(
+                            onClick = onDisable,
+                            modifier = Modifier.weight(1f),
+                        ) {
+                            Icon(Icons.Default.Block, contentDescription = null)
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(stringResource(Res.string.disable))
+                        }
+                        Button(
+                            onClick = onUninstall,
+                            modifier = Modifier.weight(1f),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = MaterialTheme.colorScheme.errorContainer,
+                                contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                            ),
+                        ) {
+                            Icon(Icons.Default.Delete, contentDescription = null)
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(stringResource(Res.string.uninstall))
+                        }
+                    }
+
+                    AppsType.DISABLED -> {
+                        Button(
+                            onClick = onEnable,
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Icon(Icons.Default.CheckCircle, contentDescription = null)
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(stringResource(Res.string.enable))
+                        }
+                    }
+
+                    AppsType.UNINSTALLED -> {
+                        Button(
+                            onClick = onReinstall,
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Icon(Icons.Default.InstallMobile, contentDescription = null)
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(stringResource(Res.string.reinstall))
+                        }
+                    }
+                }
+            }
         }
-        val icon = when (appsType) {
-            AppsType.INSTALLED -> Icons.Default.Block
-            AppsType.DISABLED -> Icons.Default.CheckCircle
-            AppsType.UNINSTALLED -> Icons.Default.InstallMobile
-        }
-        val label = when (appsType) {
-            AppsType.INSTALLED -> Res.string.disable
-            AppsType.DISABLED -> Res.string.enable
-            AppsType.UNINSTALLED -> Res.string.reinstall
-        }
-        val container = when (appsType) {
-            AppsType.INSTALLED -> MaterialTheme.colorScheme.primaryContainer
-            AppsType.DISABLED -> MaterialTheme.colorScheme.secondaryContainer
-            AppsType.UNINSTALLED -> MaterialTheme.colorScheme.tertiaryContainer
-        }
-        val content = when (appsType) {
-            AppsType.INSTALLED -> MaterialTheme.colorScheme.onPrimaryContainer
-            AppsType.DISABLED -> MaterialTheme.colorScheme.onSecondaryContainer
-            AppsType.UNINSTALLED -> MaterialTheme.colorScheme.onTertiaryContainer
-        }
-        ExtendedFloatingActionButton(
-            onClick = onClick,
-            text = { Text(stringResource(label), style = MaterialTheme.typography.titleSmall) },
-            icon = { Icon(icon, contentDescription = null) },
-            containerColor = container,
-            contentColor = content,
-            shape = MaterialTheme.shapes.large,
-            modifier = Modifier.padding(20.dp).navigationBarsPadding(),
-        )
     }
 }
 

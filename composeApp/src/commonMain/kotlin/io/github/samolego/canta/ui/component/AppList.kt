@@ -34,6 +34,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -61,6 +62,7 @@ import org.jetbrains.compose.resources.stringResource
 import io.github.samolego.canta.generated.resources.Res
 import io.github.samolego.canta.generated.resources.clear_selected_apps
 import io.github.samolego.canta.generated.resources.deselect_all
+import io.github.samolego.canta.generated.resources.disable
 import io.github.samolego.canta.generated.resources.filter_any
 import io.github.samolego.canta.generated.resources.filter_expert
 import io.github.samolego.canta.generated.resources.filter_recommended
@@ -94,6 +96,7 @@ fun AppList(
     platform: CantaPlatform,
     handler: CantaHandler,
     enableSelectAll: Boolean = false,
+    onDisableSelected: () -> Unit = {},
     onUninstallSelected: () -> Unit = {},
 ) {
     val density = LocalDensity.current
@@ -182,34 +185,55 @@ fun AppList(
                     content = {
                         LazyColumn {
                             item {
-                                Row(
+                                val clearSelection = {
+                                    selectedAppList.forEach { appListModel.selectedApps.remove(it.packageName) }
+                                }
+                                Column(
                                     modifier = Modifier.fillMaxWidth().padding(all = 8.dp),
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-                                    verticalAlignment = Alignment.CenterVertically,
+                                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
                                 ) {
                                     if (appType == AppsType.INSTALLED) {
-                                        Button(
-                                            onClick = onUninstallSelected,
-                                            colors = ButtonDefaults.buttonColors(
-                                                containerColor = MaterialTheme.colorScheme.errorContainer,
-                                                contentColor = MaterialTheme.colorScheme.onErrorContainer,
-                                            ),
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp),
                                         ) {
-                                            Text(stringResource(Res.string.uninstall))
+                                            Button(
+                                                onClick = onDisableSelected,
+                                                modifier = Modifier.weight(1f),
+                                            ) {
+                                                Text(stringResource(Res.string.disable))
+                                            }
+                                            Button(
+                                                onClick = onUninstallSelected,
+                                                modifier = Modifier.weight(1f),
+                                                colors = ButtonDefaults.buttonColors(
+                                                    containerColor = MaterialTheme.colorScheme.errorContainer,
+                                                    contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                                                ),
+                                            ) {
+                                                Text(stringResource(Res.string.uninstall))
+                                            }
                                         }
-                                    }
-                                    Button(
-                                        onClick = {
-                                            selectedAppList.forEach { appListModel.selectedApps.remove(it.packageName) }
-                                        }
-                                    ) {
-                                        Text(
-                                            pluralStringResource(
-                                                Res.plurals.clear_selected_apps,
-                                                selectedAppList.size,
-                                                selectedAppList.size
+                                        TextButton(onClick = clearSelection) {
+                                            Text(
+                                                pluralStringResource(
+                                                    Res.plurals.clear_selected_apps,
+                                                    selectedAppList.size,
+                                                    selectedAppList.size
+                                                )
                                             )
-                                        )
+                                        }
+                                    } else {
+                                        TextButton(onClick = clearSelection) {
+                                            Text(
+                                                pluralStringResource(
+                                                    Res.plurals.clear_selected_apps,
+                                                    selectedAppList.size,
+                                                    selectedAppList.size
+                                                )
+                                            )
+                                        }
                                     }
                                 }
                             }

@@ -12,7 +12,6 @@ import androidx.lifecycle.viewModelScope
 import io.github.samolego.canta.CANTA_PACKAGE_NAME
 import io.github.samolego.canta.core.CantaHandler
 import io.github.samolego.canta.data.app.AppAction
-import io.github.samolego.canta.data.app.AppBadgeInfo
 import io.github.samolego.canta.data.app.AppInfo
 import io.github.samolego.canta.data.app.Filter
 import io.github.samolego.canta.data.bloat.BloatData
@@ -55,14 +54,14 @@ class AppListViewModel(
     val selectedApps = mutableStateSetOf<String>()
 
     var searchQuery by mutableStateOf("")
-    var onlySystem by mutableStateOf(true)
+    var onlySystem by mutableStateOf(false)
     var isLoading by mutableStateOf(false)
         private set
     var isLoadingBadges by mutableStateOf(false)
         private set
 
-    /** Recommended apps are the safest first thing to review after connecting. */
-    var selectedFilter by mutableStateOf(Filter.fromBadgeInfo(AppBadgeInfo.RECOMMENDED))
+    /** Show all apps by default. */
+    var selectedFilter by mutableStateOf(Filter.any)
 
     val selectedAppsSorted by derivedStateOf {
         sortedList.filter { it.packageName in selectedApps }

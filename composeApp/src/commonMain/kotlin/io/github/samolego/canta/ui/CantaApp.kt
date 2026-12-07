@@ -30,6 +30,7 @@ import io.github.samolego.canta.generated.resources.select_all_enabled
 import io.github.samolego.canta.generated.resources.select_all_tip
 import io.github.samolego.canta.ui.navigation.Screen
 import io.github.samolego.canta.ui.dialog.AppDialogs
+import io.github.samolego.canta.ui.screen.HomeScreen
 import io.github.samolego.canta.ui.screen.LogsScreen
 import io.github.samolego.canta.ui.screen.MainScreen
 import io.github.samolego.canta.ui.screen.InstallScreen
@@ -96,7 +97,22 @@ private fun CantaNavigation(deps: CantaAppDependencies, closeApp: () -> Unit) {
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
-        NavHost(navController = navController, startDestination = Screen.Main.route) {
+        NavHost(navController = navController, startDestination = Screen.Home.route) {
+            composable(Screen.Home.route) {
+                HomeScreen(
+                    handler = handler,
+                    appCount = appListViewModel.apps.count { !it.isUninstalled },
+                    onOpenApps = { navController.navigate(Screen.Main.route) },
+                    onOpenDevices = mainViewModel::openConnectionFlow,
+                    onOpenTvCleanup = mainViewModel::openTvPlan,
+                    onOpenTools = { navController.navigate(Screen.Tools.route) },
+                    onOpenShell = { navController.navigate(Screen.Shell.route) },
+                    onOpenPresets = { navController.navigate(Screen.Presets.route) },
+                    onOpenInstall = { navController.navigate(Screen.Install.route) },
+                    onOpenSettings = { navController.navigate(Screen.Settings.route) },
+                    onOpenLogs = { navController.navigate(Screen.Logs.route) },
+                )
+            }
             composable(Screen.Main.route) {
                 MainScreen(
                     handler = handler,
@@ -124,6 +140,7 @@ private fun CantaNavigation(deps: CantaAppDependencies, closeApp: () -> Unit) {
                     },
                     navigateToPage = { navController.navigate(it) },
                     onOpenDevices = mainViewModel::openDevicePanel,
+                    onNavigateHome = { navController.navigateUp() },
                     enableSelectAll = versionTapCounter >= SECRET_TAPS,
                 )
             }

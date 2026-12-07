@@ -386,6 +386,24 @@
     <string name="tools_intent_sent">Intent sent</string>
     <string name="tools_intent_failed">Intent failed</string>
 
+    <!-- Home screen -->
+    <string name="home_apps">Apps</string>
+    <string name="home_apps_subtitle">Manage installed apps (%1$d)</string>
+    <string name="home_tv_subtitle">Find a profile and disable TV bloat</string>
+    <string name="home_connection_subtitle">Connect to a device over ADB or Shizuku</string>
+    <string name="home_tools_subtitle">Remote, screen, files and device tools</string>
+    <string name="home_terminal_subtitle">Run shell commands on the device</string>
+    <string name="home_presets_subtitle">Saved uninstall lists for quick setup</string>
+    <string name="home_install_subtitle">Install APK sets on the connected device</string>
+    <string name="home_settings_subtitle">Access method, behavior and appearance</string>
+    <string name="home_logs_subtitle">Diagnostics and error details</string>
+    <string name="home_not_connected">Not connected</string>
+    <string name="home_connect">Connect</string>
+    <string name="home_change">Change</string>
+    <string name="home_section_main">Main</string>
+    <string name="home_section_more">More</string>
+    <string name="home_need_connection">Needs connection</string>
+
     <!-- Main screen -->
     <string name="app_subtitle">App manager</string>
     <string name="empty_state_title">Nothing found</string>

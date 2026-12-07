@@ -1,8 +1,10 @@
 package io.github.samolego.canta.ui.dialog
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -12,21 +14,24 @@ import io.github.samolego.canta.generated.resources.Res
 import io.github.samolego.canta.generated.resources.close
 import io.github.samolego.canta.generated.resources.tv_cleanup
 import io.github.samolego.canta.generated.resources.tv_plan_apply
+import io.github.samolego.canta.generated.resources.tv_plan_manual_warning
 import io.github.samolego.canta.generated.resources.tv_plan_missing
 import io.github.samolego.canta.generated.resources.tv_plan_more
 import io.github.samolego.canta.generated.resources.tv_plan_none
 import io.github.samolego.canta.generated.resources.tv_plan_summary
 import io.github.samolego.canta.generated.resources.tv_plan_tested_by
+import io.github.samolego.canta.generated.resources.tv_profile_choose_another
 import io.github.samolego.canta.ui.component.CantaDialog
 import io.github.samolego.canta.ui.component.WIDE_DIALOG_WIDTH
 import io.github.samolego.canta.ui.viewmodel.MainDialog
 import org.jetbrains.compose.resources.stringResource
 
-/** Shows the Clean Your TV plan for the connected TV before changing anything. */
+/** Shows the ChistyTV clean-up plan for the connected TV before changing anything. */
 @Composable
 fun TvPlanDialog(
     plan: MainDialog.TvPlan,
     onApply: () -> Unit,
+    onChooseProfile: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     CantaDialog(
@@ -54,6 +59,20 @@ fun TvPlanDialog(
                 modifier = Modifier.padding(bottom = 8.dp),
             )
         }
+        if (plan.manual) {
+            Surface(
+                color = MaterialTheme.colorScheme.tertiaryContainer,
+                contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+                shape = MaterialTheme.shapes.medium,
+                modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+            ) {
+                Text(
+                    text = stringResource(Res.string.tv_plan_manual_warning),
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                )
+            }
+        }
         Text(
             text = stringResource(Res.string.tv_plan_summary, plan.entries.size, plan.optionalCount),
             style = MaterialTheme.typography.bodyMedium,
@@ -66,6 +85,9 @@ fun TvPlanDialog(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(bottom = 8.dp),
             )
+        }
+        TextButton(onClick = onChooseProfile, modifier = Modifier.padding(bottom = 4.dp)) {
+            Text(stringResource(Res.string.tv_profile_choose_another))
         }
 
         if (plan.entries.isEmpty()) {

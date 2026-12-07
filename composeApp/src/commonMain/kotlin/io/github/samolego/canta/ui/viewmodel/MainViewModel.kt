@@ -18,6 +18,7 @@ import io.github.samolego.canta.data.app.PROTECTED_PACKAGES
 import io.github.samolego.canta.data.restore.RestoreAction
 import io.github.samolego.canta.data.restore.RestorePoint
 import io.github.samolego.canta.data.restore.RestorePointStore
+import io.github.samolego.canta.data.tv.TvProfileMatch
 import io.github.samolego.canta.data.tv.TvProfileRepository
 import io.github.samolego.canta.generated.resources.Res
 import io.github.samolego.canta.generated.resources.action_failed
@@ -28,8 +29,6 @@ import io.github.samolego.canta.generated.resources.auth_required_description
 import io.github.samolego.canta.generated.resources.cannot_uninstall_canta
 import io.github.samolego.canta.generated.resources.device_unreachable
 import io.github.samolego.canta.generated.resources.protected_app
-import io.github.samolego.canta.generated.resources.tv_profile_no_device
-import io.github.samolego.canta.generated.resources.tv_profile_not_found
 import io.github.samolego.canta.generated.resources.undo_done
 import io.github.samolego.canta.ui.AppsType
 import io.github.samolego.canta.ui.dialog.message
@@ -73,7 +72,15 @@ sealed interface MainDialog {
         val saved: List<CantaDevice> = emptyList(),
     ) : MainDialog
 
-    /** The Clean Your TV plan for the connected TV, ready to review and apply. */
+    /** Manual selection of a ChistyTV profile. */
+    data class TvProfilePicker(
+        val profiles: List<TvProfileMatch>,
+        val detected: String? = null,
+        val catalogError: Boolean = false,
+        val brandHint: String? = null,
+    ) : MainDialog
+
+    /** The ChistyTV plan for the connected TV, ready to review and apply. */
     data class TvPlan(
         val profileLabel: String,
         val platform: String,
@@ -81,6 +88,7 @@ sealed interface MainDialog {
         val entries: List<TvPlanEntry>,
         val optionalCount: Int,
         val notInstalledCount: Int,
+        val manual: Boolean = false,
     ) : MainDialog
 }
 
@@ -335,39 +343,103 @@ class MainViewModel(
         }
     }
 
-    // TV profiles (Clean Your TV community lists).
+    // TV profiles (ChistyTV project data).
 
     /** Matches the connected device against the bundled profiles and shows the plan. */
     fun openTvPlan() {
         viewModelScope.launch {
+            val catalog = tvProfiles.catalog()
+            if (catalog == null || catalog.profiles.isEmpty()) {
+                dialog = MainDialog.TvProfilePicker(
+                    profiles = emptyList(),
+                    detected = null,
+                    catalogError = true,
+                    brandHint = null,
+                )
+                return@launch
+            }
             val properties = handler.deviceProperties()
-            if (properties.isEmpty()) {
-                platform.showMessage(getString(Res.string.tv_profile_no_device))
+            val detected = deviceLabel(properties)
+            val match = if (properties.isNotEmpty()) tvProfiles.match(properties) else null
+            if (match != null) {
+                showTvPlan(match, manual = false)
+            } else {
+                dialog = MainDialog.TvProfilePicker(
+                    profiles = tvProfiles.allProfiles(),
+                    detected = detected,
+                    brandHint = properties["brand"]?.trim()?.takeIf { it.isNotBlank() },
+                )
+            }
+        }
+    }
+
+    /** Always opens the manual profile picker, even when an auto-match exists. */
+    fun openTvProfilePicker() {
+        viewModelScope.launch {
+            val catalog = tvProfiles.catalog()
+            if (catalog == null || catalog.profiles.isEmpty()) {
+                dialog = MainDialog.TvProfilePicker(
+                    profiles = emptyList(),
+                    detected = null,
+                    catalogError = true,
+                    brandHint = null,
+                )
                 return@launch
             }
-            val match = tvProfiles.match(properties)
-            if (match == null) {
-                platform.showMessage(getString(Res.string.tv_profile_not_found))
-                return@launch
-            }
-            val plan = tvProfiles.plan(match)
-            val byPackage = appList.apps.associateBy { it.packageName }
-            val entries = plan.defaultPackages.mapNotNull { packageName ->
-                byPackage[packageName]
-                    ?.takeIf {
-                        !it.isUninstalled && !it.isDisabled && packageName !in PROTECTED_PACKAGES
-                    }
-                    ?.let { TvPlanEntry(packageName, it.name) }
-            }
-            dialog = MainDialog.TvPlan(
-                profileLabel = match.label,
-                platform = match.profile.platform,
-                testedBy = match.profile.tested?.by?.takeIf { it.isNotBlank() },
-                entries = entries,
-                optionalCount = plan.optionalPackages.size,
-                notInstalledCount = plan.defaultPackages.size - entries.size,
+            val properties = handler.deviceProperties()
+            dialog = MainDialog.TvProfilePicker(
+                profiles = tvProfiles.allProfiles(),
+                detected = deviceLabel(properties),
+                brandHint = properties["brand"]?.trim()?.takeIf { it.isNotBlank() },
             )
         }
+    }
+
+    /** Shows the plan for a profile chosen manually. */
+    fun selectTvProfile(match: TvProfileMatch) {
+        viewModelScope.launch {
+            showTvPlan(match, manual = true)
+        }
+    }
+
+    private suspend fun showTvPlan(match: TvProfileMatch, manual: Boolean) {
+        val plan = tvProfiles.plan(match)
+        val byPackage = appList.apps.associateBy { it.packageName }
+        val entries = plan.defaultPackages.mapNotNull { packageName ->
+            byPackage[packageName]
+                ?.takeIf {
+                    !it.isUninstalled && !it.isDisabled && packageName !in PROTECTED_PACKAGES
+                }
+                ?.let { TvPlanEntry(packageName, it.name) }
+        }
+        dialog = MainDialog.TvPlan(
+            profileLabel = match.label,
+            platform = match.profile.platform,
+            testedBy = match.profile.tested?.by?.takeIf { it.isNotBlank() },
+            entries = entries,
+            optionalCount = plan.optionalPackages.size,
+            notInstalledCount = plan.defaultPackages.size - entries.size,
+            manual = manual,
+        )
+    }
+
+    private fun deviceLabel(properties: Map<String, String>): String? {
+        if (properties.isEmpty()) return null
+        val brand = properties["brand"].orEmpty().trim()
+        val model = properties["model"].orEmpty().trim()
+        val device = properties["device"].orEmpty().trim()
+        val sdk = properties["sdk"].orEmpty().trim()
+        val name = when {
+            model.isEmpty() -> brand
+            brand.isEmpty() || model.startsWith(brand, ignoreCase = true) -> model
+            else -> "$brand $model"
+        }.trim()
+        val parts = buildList {
+            if (name.isNotBlank()) add(name)
+            if (device.isNotBlank() && !device.equals(model, ignoreCase = true)) add(device)
+            if (sdk.isNotBlank()) add("SDK $sdk")
+        }
+        return parts.joinToString(" · ").ifBlank { null }
     }
 
     /** Selects every app in the TV plan and runs the normal disable flow. */

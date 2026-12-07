@@ -1,6 +1,7 @@
 package io.github.samolego.canta.core
 
 import android.content.Context
+import android.os.Build
 import io.github.samolego.canta.core.adb.AdbCantaHandler
 import io.github.samolego.canta.data.app.AppInfo
 import kotlinx.coroutines.CoroutineScope
@@ -67,4 +68,13 @@ class RootCantaHandler(
         ready = true
         true
     }
+
+    override suspend fun deviceProperties(): Map<String, String> = mapOf(
+        "brand" to Build.BRAND.orEmpty(),
+        "model" to Build.MODEL.orEmpty(),
+        "name" to Build.PRODUCT.orEmpty(),
+        "device" to Build.DEVICE.orEmpty(),
+        "sdk" to Build.VERSION.SDK_INT.toString(),
+        "fingerprint" to Build.FINGERPRINT.orEmpty(),
+    )
 }

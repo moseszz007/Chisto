@@ -87,9 +87,19 @@ fun AppDialogs(
             onOpenShell = onOpenShell,
             onDismiss = mainViewModel::dismissDialog,
         )
+        is MainDialog.TvProfilePicker -> TvProfilePickerDialog(
+            profiles = dialog.profiles,
+            detected = dialog.detected,
+            catalogError = dialog.catalogError,
+            brandHint = dialog.brandHint,
+            onSelect = mainViewModel::selectTvProfile,
+            onRetry = mainViewModel::openTvProfilePicker,
+            onDismiss = mainViewModel::dismissDialog,
+        )
         is MainDialog.TvPlan -> TvPlanDialog(
             plan = dialog,
             onApply = mainViewModel::applyTvPlan,
+            onChooseProfile = mainViewModel::openTvProfilePicker,
             onDismiss = mainViewModel::dismissDialog,
         )
         is MainDialog.DeviceChooser -> DeviceChooserDialog(

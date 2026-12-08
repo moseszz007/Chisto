@@ -1,4 +1,4 @@
-﻿package io.github.samolego.canta.ui.component
+package io.github.samolego.canta.ui.component
 
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.layout.Box

@@ -1,4 +1,4 @@
-﻿package io.github.samolego.canta.core
+package io.github.samolego.canta.core
 
 import android.content.Context
 import dadb.AdbKeyPair

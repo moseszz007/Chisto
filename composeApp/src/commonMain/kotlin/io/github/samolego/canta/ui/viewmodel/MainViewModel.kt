@@ -1,4 +1,4 @@
-﻿package io.github.samolego.canta.ui.viewmodel
+package io.github.samolego.canta.ui.viewmodel
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -103,7 +103,7 @@ data class TvPlanEntry(val packageName: String, val label: String)
 
 /**
  * Drives the main screen's flows: connecting to a device and the
- * authorize в†’ confirm в†’ authenticate в†’ uninstall/reinstall sequence, exposing
+ * authorize → confirm → authenticate → uninstall/reinstall sequence, exposing
  * the current step as [dialog].
  */
 class MainViewModel(
@@ -479,7 +479,7 @@ class MainViewModel(
             if (device.isNotBlank() && !device.equals(model, ignoreCase = true)) add(device)
             if (sdk.isNotBlank()) add("SDK $sdk")
         }
-        return parts.joinToString(" В· ").ifBlank { null }
+        return parts.joinToString(" · ").ifBlank { null }
     }
 
     /** Selects every app in the TV plan and runs the normal disable flow. */

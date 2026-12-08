@@ -1,4 +1,4 @@
-package io.github.samolego.canta.core
+﻿package io.github.samolego.canta.core
 
 import android.content.Context
 import dadb.AdbKeyPair
@@ -171,15 +171,57 @@ class AndroidAdbCantaHandler(
     /** APKs imported through the file picker are installed with `pm install`. */
     override val supportsApkInstall: Boolean = true
 
+    // Ping/reconnect before each APK; retry the same APK once after a transport failure.
     override fun installApks(
         entries: List<ApkEntry>,
         options: InstallOptions,
-    ): Flow<ApkInstallResult> = if (!isConnected) {
-        emptyFlow()
-    } else {
+    ): Flow<ApkInstallResult> =
         flow {
-            for (entry in entries) emit(installOne(entry, options))
+            for (entry in entries) {
+                if (!ensureConnection()) {
+                    emit(ApkInstallResult(entry, success = false, message = "ADB connection is not available"))
+                    continue
+                }
+                var result = installOne(entry, options)
+                if (!result.success && (isConnectionFailure(result.message) || lastConnectionFailure != null)) {
+                    if (ensureConnection()) {
+                        result = installOne(entry, options)
+                    }
+                }
+                emit(result)
+            }
         }.flowOn(Dispatchers.IO)
+
+    private suspend fun ensureConnection(): Boolean {
+        if (isConnected) {
+            val ok = runCatching { transport.shell("echo ok").stdout.contains("ok", ignoreCase = true) }
+                .getOrDefault(false)
+            if (ok) return true
+            handleConnectionLost()
+        }
+        return reconnectInternal()
+    }
+
+    private fun isConnectionFailure(message: String?): Boolean {
+        val text = message.orEmpty().lowercase()
+        if (text.contains("install_failed")) return false
+        return listOf(
+            "offline",
+            "unauthorized",
+            "connection",
+            "socket",
+            "closed",
+            "broken pipe",
+            "eof",
+            "timeout",
+            "no devices",
+            "no adb device",
+            "not connected",
+            "device disconnected",
+            "device offline",
+            "connection reset",
+            "connection lost",
+        ).any { it in text }
     }
 
     private suspend fun installOne(entry: ApkEntry, options: InstallOptions): ApkInstallResult {

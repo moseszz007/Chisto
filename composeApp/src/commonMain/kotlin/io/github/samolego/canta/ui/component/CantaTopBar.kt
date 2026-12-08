@@ -1,4 +1,4 @@
-package io.github.samolego.canta.ui.component
+﻿package io.github.samolego.canta.ui.component
 
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.layout.Box
@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.KeyboardActions
@@ -75,9 +76,16 @@ fun CantaTopBar(
     Column {
         TopAppBar(
             navigationIcon = {
-                if (onHome != null) {
+                if (onHome != null || searchActive) {
                     IconClickButton(
-                        onClick = onHome,
+                        onClick = {
+                            if (searchActive) {
+                                searchActive = false
+                                appListViewModel.searchQuery = ""
+                            } else {
+                                onHome?.invoke()
+                            }
+                        },
                         icon = Icons.AutoMirrored.Filled.ArrowBack,
                         contentDescription = stringResource(Res.string.back),
                     )
@@ -87,44 +95,27 @@ fun CantaTopBar(
                 Box(contentAlignment = Alignment.CenterStart, modifier = Modifier.fillMaxWidth()) {
                     Crossfade(targetState = searchActive, label = "topBarSearch") { active ->
                         if (active) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier.fillMaxWidth(),
-                            ) {
-                                IconClickButton(
-                                    onClick = {
-                                        searchActive = false
-                                        appListViewModel.searchQuery = ""
-                                    },
-                                    icon = Icons.AutoMirrored.Filled.ArrowBack,
-                                    contentDescription = stringResource(Res.string.back),
-                                )
-
-                                TextField(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .focusRequester(searchFocusRequester),
-                                    value = appListViewModel.searchQuery,
-                                    onValueChange = { appListViewModel.searchQuery = it },
-                                    placeholder = { Text(stringResource(Res.string.search_apps)) },
-                                    singleLine = true,
-                                    shape = MaterialTheme.shapes.large,
-                                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                                    keyboardActions = KeyboardActions(onSearch = {}),
-                                    colors = TextFieldDefaults.colors(
-                                        focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                                        unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                                        focusedIndicatorColor = Color.Transparent,
-                                        unfocusedIndicatorColor = Color.Transparent,
-                                        disabledIndicatorColor = Color.Transparent,
-                                        errorIndicatorColor = Color.Transparent,
-                                    ),
-                                )
-                            }
-
-                            LaunchedEffect(active) {
-                                searchFocusRequester.requestFocus()
-                            }
+                            TextField(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(end = 4.dp)
+                                    .focusRequester(searchFocusRequester),
+                                value = appListViewModel.searchQuery,
+                                onValueChange = { appListViewModel.searchQuery = it },
+                                placeholder = { Text(stringResource(Res.string.search_apps)) },
+                                singleLine = true,
+                                shape = MaterialTheme.shapes.large,
+                                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                                keyboardActions = KeyboardActions(onSearch = {}),
+                                colors = TextFieldDefaults.colors(
+                                    focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                    unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                    focusedIndicatorColor = Color.Transparent,
+                                    unfocusedIndicatorColor = Color.Transparent,
+                                    disabledIndicatorColor = Color.Transparent,
+                                    errorIndicatorColor = Color.Transparent,
+                                ),
+                            )
                         } else {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Surface(
@@ -218,5 +209,9 @@ fun CantaTopBar(
         HorizontalDivider(
             color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
         )
+    }
+
+    LaunchedEffect(searchActive) {
+        if (searchActive) searchFocusRequester.requestFocus()
     }
 }

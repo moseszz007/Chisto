@@ -16,6 +16,7 @@ import kotlinx.serialization.json.Json
 data class TvCleanDb(
     val version: Int = 0,
     val updated: String = "",
+    @SerialName("lists_total") val listsTotal: Int = 0,
     val platforms: List<TvCleanPlatform> = emptyList(),
     val packages: List<TvCleanPackage> = emptyList(),
 )
@@ -38,6 +39,7 @@ data class TvCleanPackage(
     val note: String = "",
     val launcher: Boolean = false,
     val requires: List<String> = emptyList(),
+    val lists: Int = 0,
 )
 
 data class TvCleanEntry(
@@ -45,6 +47,7 @@ data class TvCleanEntry(
     val title: String,
     val note: String,
     val recommended: Boolean,
+    val lists: Int = 0,
 )
 
 data class TvCleanGroup(
@@ -56,6 +59,10 @@ data class TvCleanPlan(
     val platformNames: List<String>,
     val groups: List<TvCleanGroup>,
     val recommended: Set<String>,
+    /** Installed apps the clean-up never offers: system, keep rules, remote/HDMI and user apps. */
+    val kept: List<TvCleanEntry> = emptyList(),
+    /** How many tested CleanYourTV lists the database was built from. */
+    val listsTotal: Int = 0,
 ) {
     val totalCount: Int get() = groups.sumOf { it.entries.size }
 }
@@ -99,53 +106,103 @@ class TvCleanRepository {
 
     suspend fun plan(properties: Map<String, String>, apps: List<AppInfo>): TvCleanPlan {
         val db = db() ?: return TvCleanPlan(emptyList(), emptyList(), emptySet())
-        val installed = apps.asSequence().filter { !it.isUninstalled }.map { it.packageName }.toSet()
+        val present = apps.asSequence().filter { !it.isUninstalled }.map { it.packageName }.toSet()
         val disabled = apps.asSequence().filter { it.isDisabled }.map { it.packageName }.toSet()
         val manufacturer = properties["manufacturer"].orEmpty()
         val brand = properties["brand"].orEmpty()
 
         val platforms = db.platforms.filter { p ->
-            p.detectPackages.any { it in installed } ||
+            p.detectPackages.any { it in present } ||
                 (p.detectManufacturer != null && Regex(p.detectManufacturer, RegexOption.IGNORE_CASE).let {
                     it.containsMatchIn(manufacturer) || it.containsMatchIn(brand)
                 })
         }
         val platformIds = setOf("any") + platforms.map { it.id }
+        // A device-specific rule beats the generic (TVCleanzer-derived) entry for the same package.
+        val candidates = db.packages.asSequence()
+            .filter { it.platform in platformIds }
+            .groupBy { it.id }
+            .mapValues { (_, list) -> list.firstOrNull { it.platform != "any" } ?: list.first() }
 
-        val entries = db.packages.filter { e ->
-            e.id in installed &&
-                e.platform in platformIds &&
-                e.action != "keep" &&
-                e.id !in disabled &&
-                !Protect.isProtected(e.id) &&
-                e.id !in PROTECTED_PACKAGES
+        val entries = mutableListOf<Pair<String, TvCleanEntry>>()
+        val kept = mutableListOf<TvCleanEntry>()
+        for (app in apps) {
+            if (app.isUninstalled || app.isDisabled) continue
+            val id = app.packageName
+            val pkg = candidates[id]
+            val protected = id in PROTECTED_PACKAGES || Protect.isProtected(id)
+            when {
+                pkg != null && pkg.action == "keep" -> kept += TvCleanEntry(
+                    packageName = id,
+                    title = pkg.title.ifBlank { app.name },
+                    note = pkg.note.trim(),
+                    recommended = false,
+                    lists = pkg.lists,
+                )
+
+                protected -> kept += TvCleanEntry(
+                    packageName = id,
+                    title = pkg?.title?.ifBlank { app.name } ?: app.name,
+                    note = pkg?.note?.trim().orEmpty(),
+                    recommended = false,
+                    lists = pkg?.lists ?: 0,
+                )
+
+                pkg != null -> {
+                    var recommended = pkg.action == "disable"
+                    var note = pkg.note.trim()
+                    // A list entry for a preinstalled app must not turn the owner's own app into "junk".
+                    if (recommended && !app.isSystemApp) {
+                        recommended = false
+                        note = listOf(note, "Установлено вами или из магазина — уберите, только если не пользуетесь.")
+                            .filter { it.isNotBlank() }
+                            .joinToString(" ")
+                    }
+                    entries += (pkg.group.ifBlank { "other" }) to TvCleanEntry(
+                        packageName = id,
+                        title = pkg.title.ifBlank { app.name },
+                        note = note,
+                        recommended = recommended,
+                        lists = pkg.lists,
+                    )
+                }
+
+                else -> kept += TvCleanEntry(
+                    packageName = id,
+                    title = app.name,
+                    note = "",
+                    recommended = false,
+                )
+            }
         }
 
         val groups = entries
-            .groupBy { it.group.ifBlank { "other" } }
+            .groupBy { it.first }
             .toSortedMap(compareBy<String> { key -> GROUP_ORDER.indexOf(key).let { i -> if (i == -1) GROUP_ORDER.size else i } }.thenBy { it })
             .map { (key, items) ->
                 TvCleanGroup(
                     key = key,
                     entries = items
-                        .sortedWith(compareBy<TvCleanPackage> { it.title.ifBlank { it.id }.lowercase() }.thenBy { it.id.lowercase() })
-                        .map { pkg ->
-                            TvCleanEntry(
-                                packageName = pkg.id,
-                                title = pkg.title.ifBlank { pkg.id },
-                                note = pkg.note.trim(),
-                                recommended = pkg.action == "disable",
-                            )
-                        },
+                        .map { it.second }
+                        .sortedWith(
+                            compareByDescending<TvCleanEntry> { it.lists }
+                                .thenBy { it.title.lowercase() }
+                                .thenBy { it.packageName.lowercase() },
+                        ),
                 )
             }
 
-        val recommended = entries.filter { it.action == "disable" }.map { it.id }.toSet()
+        val recommended = entries.asSequence().map { it.second }.filter { it.recommended }.map { it.packageName }.toSet()
+        val keptSorted = kept
+            .distinctBy { it.packageName }
+            .sortedWith(compareBy<TvCleanEntry> { it.title.lowercase() }.thenBy { it.packageName.lowercase() })
         val platformNames = platforms.map { it.name }
         return TvCleanPlan(
             platformNames = platformNames,
             groups = groups,
             recommended = recommended,
+            kept = keptSorted,
+            listsTotal = db.listsTotal,
         )
     }
 

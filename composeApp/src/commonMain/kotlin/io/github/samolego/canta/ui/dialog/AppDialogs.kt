@@ -98,7 +98,7 @@ fun AppDialogs(
         )
         is MainDialog.TvClean -> TvCleanDialog(
             plan = dialog.plan,
-            onApply = mainViewModel::applyTvClean,
+            onApply = { ids, uninstall -> mainViewModel.applyTvClean(ids, uninstall) },
             onOpenProfile = mainViewModel::openTvPlan,
             onDismiss = mainViewModel::dismissDialog,
         )

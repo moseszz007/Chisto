@@ -376,13 +376,27 @@ class MainViewModel(
         }
     }
 
-    /** Selects the chosen packages and runs the normal disable flow. */
-    fun applyTvClean(ids: List<String>) {
-        if (ids.isEmpty()) return
+    /** Selects the chosen packages and disables or uninstalls them. */
+    fun applyTvClean(ids: List<String>, uninstall: Boolean = false) {
+        val allowed = ids.filter {
+            it != platform.selfPackageName &&
+                it !in PROTECTED_PACKAGES &&
+                !TvCleanRepository.Protect.isProtected(it)
+        }
+        if (allowed.isEmpty()) return
         appList.selectedApps.clear()
-        appList.selectedApps.addAll(ids)
-        dismissDialog()
-        applyToSelected(AppsType.INSTALLED)
+        appList.selectedApps.addAll(allowed)
+        dialog = null
+        afterConnect = null
+        pendingAction = null
+        if (uninstall) {
+            // The wizard already asked for confirmation, so skip the extra uninstall dialog.
+            viewModelScope.launch {
+                authenticateAndApply(AppsType.INSTALLED, AppAction.UNINSTALL, resetToFactory = false)
+            }
+        } else {
+            applyToSelected(AppsType.INSTALLED)
+        }
     }
 
     /** Matches the connected device against the bundled profiles and shows the plan. */

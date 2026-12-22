@@ -29,6 +29,7 @@ import io.github.samolego.canta.generated.resources.preset_save_error
 import io.github.samolego.canta.generated.resources.select_all_enabled
 import io.github.samolego.canta.generated.resources.select_all_tip
 import io.github.samolego.canta.ui.navigation.Screen
+import io.github.samolego.canta.ui.component.CantaBackdrop
 import io.github.samolego.canta.ui.dialog.AppDialogs
 import io.github.samolego.canta.ui.screen.HomeScreen
 import io.github.samolego.canta.ui.screen.LogsScreen
@@ -57,7 +58,7 @@ private const val SECRET_TAPS_HINT_AFTER = 3
 @Composable
 fun CantaApp(deps: CantaAppDependencies, closeApp: () -> Unit) {
     CantaTheme {
-        Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+        CantaBackdrop(modifier = Modifier.fillMaxSize()) {
             CantaNavigation(deps, closeApp)
         }
     }

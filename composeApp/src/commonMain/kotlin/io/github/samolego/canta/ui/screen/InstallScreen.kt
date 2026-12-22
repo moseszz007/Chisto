@@ -116,7 +116,8 @@ fun InstallScreen(
                 onNavigateBack = onNavigateBack,
                 title = { Text(stringResource(Res.string.install_apks_title)) },
             )
-        }
+        },
+        containerColor = androidx.compose.ui.graphics.Color.Transparent,
     ) { padding ->
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding),

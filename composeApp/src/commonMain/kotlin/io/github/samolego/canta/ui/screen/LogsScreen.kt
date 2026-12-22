@@ -47,6 +47,7 @@ fun LogsScreen(
         topBar = {
             ScreenTopBar(onNavigateBack = onNavigateBack, title = { Text(stringResource(Res.string.logs)) })
         },
+        containerColor = androidx.compose.ui.graphics.Color.Transparent,
         floatingActionButton = {
             FloatingActionButton(
                 onClick = {

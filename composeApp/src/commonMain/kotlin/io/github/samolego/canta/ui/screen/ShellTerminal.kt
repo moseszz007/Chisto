@@ -81,13 +81,13 @@ import io.github.samolego.canta.ui.viewmodel.ShellViewModel
 import org.jetbrains.compose.resources.stringResource
 
 /** Console palette: a dark panel in both light and dark themes. */
-private val TerminalBackground = Color(0xFF0E1116)
-private val TerminalForeground = Color(0xFFD7E2EA)
-private val TerminalPrompt = Color(0xFF7BE0B0)
-private val TerminalMuted = Color(0xFF8A9BA8)
-private val TerminalError = Color(0xFFFF8A80)
-private val TerminalWarning = Color(0xFFFFC46B)
-private val TerminalBorder = Color(0xFF26313A)
+private val TerminalBackground = Color(0xFF070D19)
+private val TerminalForeground = Color(0xFFDCE7F5)
+private val TerminalPrompt = Color(0xFF00CFA8)
+private val TerminalMuted = Color(0xFF8296AE)
+private val TerminalError = Color(0xFFFF8A9A)
+private val TerminalWarning = Color(0xFFFBBF24)
+private val TerminalBorder = Color(0xFF1E2D4D)
 
 private val QuickCommands = listOf(
     "getprop ro.product.model",

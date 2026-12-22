@@ -57,6 +57,7 @@ Create a `key.properties` file with your keystore to sign release builds.
 - Three privilege backends: Shizuku, root (`su`) and ADB over Wi-Fi for remote devices
 - **Disable by default** (apps stay installed and keep their data) with a Disabled tab to switch them back on
 - **Restore point**: one tap to undo the last disable/uninstall
+- **Midnight-teal design**: always-dark navy glass cards, teal/violet accents, animated aurora backdrop, staggered tile and wizard transitions, with bundled Inter (text) and Syne (headings) fonts under the SIL OFL
 - **TV clean-up wizard**: step-by-step review (recommended / at your discretion / not touched sections), clear description and tested-list count for every package, then disable or uninstall with one tap; the merged database has 1496 packages (ChistyTV + TVCleanzer/CleanYourTV, 472 tested lists, 9 platform rule sets)
 - **On-device journal**: restore apps disabled by Chisto, even after reconnecting
 - **TV report** with copy support

@@ -67,7 +67,7 @@ fun ShellScreen(
                 title = { Text(stringResource(Res.string.shell_title)) },
             )
         },
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = androidx.compose.ui.graphics.Color.Transparent,
     ) { padding ->
         if (connected) {
             ShellTerminal(

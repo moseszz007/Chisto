@@ -85,8 +85,8 @@ fun AppTile(
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         border = when {
             isFocused -> BorderStroke(2.dp, MaterialTheme.colorScheme.primary)
-            showBorder -> BorderStroke(1.5.dp, checkedColor.copy(alpha = 0.7f))
-            else -> BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
+            showBorder -> BorderStroke(1.5.dp, checkedColor.copy(alpha = 0.75f))
+            else -> BorderStroke(1.dp, io.github.samolego.canta.ui.theme.CantaColors.CardBorder)
         },
     ) {
         Row(
@@ -102,7 +102,8 @@ fun AppTile(
         ) {
             Surface(
                 shape = MaterialTheme.shapes.medium,
-                color = MaterialTheme.colorScheme.surfaceContainerHighest,
+                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)),
                 modifier = Modifier.size(56.dp),
             ) {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {

@@ -1,6 +1,14 @@
 package io.github.samolego.canta.ui.dialog
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -36,13 +44,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.samolego.canta.data.tv.TvCleanEntry
 import io.github.samolego.canta.data.tv.TvCleanPlan
+import io.github.samolego.canta.ui.theme.CantaColors
 import io.github.samolego.canta.generated.resources.Res
 import io.github.samolego.canta.generated.resources.back
 import io.github.samolego.canta.generated.resources.close
@@ -158,24 +169,33 @@ fun TvCleanDialog(
             }
         },
     ) {
-        if (step == CleanStep.Review) {
-            ReviewStep(
-                plan = plan,
-                recommendedEntries = recommendedEntries,
-                optionalEntries = optionalEntries,
-                selected = selected,
-                onSelectedChange = { selected = it },
-                keptExpanded = keptExpanded,
-                onKeptExpandedChange = { keptExpanded = it },
-                onOpenProfile = onOpenProfile,
-            )
-        } else {
-            ConfirmStep(
-                plan = plan,
-                chosen = chosen,
-                mode = mode,
-                onModeChange = { mode = it },
-            )
+        AnimatedContent(
+            targetState = step,
+            transitionSpec = {
+                (fadeIn(tween(220)) + slideInVertically(tween(260)) { it / 14 }) togetherWith
+                    (fadeOut(tween(140)) + slideOutVertically(tween(160)) { -it / 20 })
+            },
+            label = "cleanWizardStep",
+        ) { current ->
+            if (current == CleanStep.Review) {
+                ReviewStep(
+                    plan = plan,
+                    recommendedEntries = recommendedEntries,
+                    optionalEntries = optionalEntries,
+                    selected = selected,
+                    onSelectedChange = { selected = it },
+                    keptExpanded = keptExpanded,
+                    onKeptExpandedChange = { keptExpanded = it },
+                    onOpenProfile = onOpenProfile,
+                )
+            } else {
+                ConfirmStep(
+                    plan = plan,
+                    chosen = chosen,
+                    mode = mode,
+                    onModeChange = { mode = it },
+                )
+            }
         }
     }
 }
@@ -194,40 +214,50 @@ private fun ReviewStep(
     val hasEntries = recommendedEntries.isNotEmpty() || optionalEntries.isNotEmpty()
 
     // Summary card, like TVCleanzer's scan result.
-    Surface(
-        color = MaterialTheme.colorScheme.primaryContainer,
-        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-        shape = MaterialTheme.shapes.large,
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Row(
-            modifier = Modifier.padding(14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Icon(
-                imageVector = if (recommendedEntries.isEmpty()) Icons.Default.CheckCircle else Icons.Default.Delete,
-                contentDescription = null,
-                modifier = Modifier.size(28.dp),
+    val summaryShape = MaterialTheme.shapes.large
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(summaryShape)
+            .background(
+                Brush.linearGradient(
+                    listOf(
+                        CantaColors.Teal.copy(alpha = 0.22f),
+                        CantaColors.Violet.copy(alpha = 0.14f),
+                        CantaColors.CardHigh.copy(alpha = 0.92f),
+                    ),
+                ),
             )
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = if (recommendedEntries.isNotEmpty()) {
-                        stringResource(Res.string.tv_clean_summary_found, recommendedEntries.size)
-                    } else {
-                        stringResource(Res.string.tv_clean_summary_clean)
-                    },
-                    style = MaterialTheme.typography.titleMedium,
-                )
-                Text(
-                    text = if (optionalEntries.isNotEmpty()) {
-                        stringResource(Res.string.tv_clean_summary_caution, optionalEntries.size)
-                    } else {
-                        stringResource(Res.string.tv_clean_summary_all_hidden)
-                    },
-                    style = MaterialTheme.typography.bodySmall,
-                )
-            }
+            .border(1.dp, CantaColors.Teal.copy(alpha = 0.30f), summaryShape)
+            .padding(14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Icon(
+            imageVector = if (recommendedEntries.isEmpty()) Icons.Default.CheckCircle else Icons.Default.Delete,
+            contentDescription = null,
+            tint = if (recommendedEntries.isEmpty()) CantaColors.Teal else CantaColors.Rose,
+            modifier = Modifier.size(28.dp),
+        )
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = if (recommendedEntries.isNotEmpty()) {
+                    stringResource(Res.string.tv_clean_summary_found, recommendedEntries.size)
+                } else {
+                    stringResource(Res.string.tv_clean_summary_clean)
+                },
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            Text(
+                text = if (optionalEntries.isNotEmpty()) {
+                    stringResource(Res.string.tv_clean_summary_caution, optionalEntries.size)
+                } else {
+                    stringResource(Res.string.tv_clean_summary_all_hidden)
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 
@@ -386,33 +416,42 @@ private fun ConfirmStep(
     mode: CleanMode,
     onModeChange: (CleanMode) -> Unit,
 ) {
-    Surface(
-        color = MaterialTheme.colorScheme.secondaryContainer,
-        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-        shape = MaterialTheme.shapes.medium,
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Row(
-            modifier = Modifier.padding(12.dp),
-            verticalAlignment = Alignment.Top,
-        ) {
-            Icon(
-                imageVector = Icons.Default.Info,
-                contentDescription = null,
-                modifier = Modifier.size(20.dp),
-            )
-            Spacer(modifier = Modifier.width(10.dp))
-            Text(
-                text = stringResource(
-                    if (mode == CleanMode.Disable) {
-                        Res.string.tv_clean_confirm_disable_note
-                    } else {
-                        Res.string.tv_clean_confirm_uninstall_note
-                    },
+    val noticeShape = MaterialTheme.shapes.medium
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(noticeShape)
+            .background(
+                Brush.linearGradient(
+                    listOf(
+                        CantaColors.Violet.copy(alpha = 0.20f),
+                        CantaColors.Teal.copy(alpha = 0.10f),
+                        CantaColors.CardHigh.copy(alpha = 0.90f),
+                    ),
                 ),
-                style = MaterialTheme.typography.bodyMedium,
             )
-        }
+            .border(1.dp, CantaColors.VioletSoft.copy(alpha = 0.28f), noticeShape)
+            .padding(12.dp),
+        verticalAlignment = Alignment.Top,
+    ) {
+        Icon(
+            imageVector = Icons.Default.Info,
+            contentDescription = null,
+            tint = CantaColors.VioletSoft,
+            modifier = Modifier.size(20.dp),
+        )
+        Spacer(modifier = Modifier.width(10.dp))
+        Text(
+            text = stringResource(
+                if (mode == CleanMode.Disable) {
+                    Res.string.tv_clean_confirm_disable_note
+                } else {
+                    Res.string.tv_clean_confirm_uninstall_note
+                },
+            ),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
     }
     Text(
         text = stringResource(Res.string.tv_clean_confirm_count, chosen.size),

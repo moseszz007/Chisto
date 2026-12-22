@@ -1,30 +1,30 @@
 package io.github.samolego.canta.ui.theme
 
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.dp
 
-/** Rounded, soft corners everywhere; one shape scale for every component. */
+/** Soft, rounded corners everywhere; one shape scale for every component. */
 private val CantaShapes = Shapes(
-    extraSmall = RoundedCornerShape(8.dp),
-    small = RoundedCornerShape(12.dp),
-    medium = RoundedCornerShape(16.dp),
-    large = RoundedCornerShape(22.dp),
-    extraLarge = RoundedCornerShape(28.dp),
+    extraSmall = RoundedCornerShape(10.dp),
+    small = RoundedCornerShape(14.dp),
+    medium = RoundedCornerShape(18.dp),
+    large = RoundedCornerShape(24.dp),
+    extraLarge = RoundedCornerShape(30.dp),
 )
 
 @Composable
 fun CantaTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
+    darkTheme: Boolean = true,
     content: @Composable () -> Unit
 ) {
     MaterialTheme(
-        // Material You colors where the platform has them (Android 12+).
+        // Chisto always uses its own midnight-teal palette, even when the
+        // system asks for a light theme or Material You colours.
         colorScheme = dynamicColorScheme(darkTheme = darkTheme),
-        typography = Typography,
+        typography = cantaTypography(),
         shapes = CantaShapes,
         content = content
     )

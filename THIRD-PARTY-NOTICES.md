@@ -76,3 +76,17 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+## Fonts
+
+The app bundles the **Inter** and **Syne** font families in
+`composeApp/src/commonMain/composeResources/font/`. Both are published under
+the SIL Open Font License 1.1:
+
+- Inter — Copyright 2020 The Inter Project Authors (https://github.com/rsms/inter) — full text in `licenses/OFL-Inter.txt`
+- Syne — Copyright 2017 The Syne Project Authors (https://gitlab.com/bonjour-monde/fonderie/syne-typeface) — full text in `licenses/OFL-Syne.txt`
+
+The font files were taken from the TVCleanzer repository (`assets/fonts`),
+where they are distributed under the same OFL licence. The design of Chisto's
+midnight-teal theme is original Compose code inspired by TVCleanzer's look;
+no TVCleanzer source code or image assets are copied.

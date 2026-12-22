@@ -133,7 +133,8 @@ fun PresetsScreen(
                     onTopClick = { currentDialog = importDialog }
                 )
             }
-        }
+        },
+        containerColor = androidx.compose.ui.graphics.Color.Transparent,
     ) { padding ->
         Column(modifier = Modifier.fillMaxSize().padding(padding)) {
             if (presets.isEmpty()) {

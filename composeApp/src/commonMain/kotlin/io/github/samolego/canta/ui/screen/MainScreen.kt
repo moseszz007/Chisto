@@ -5,6 +5,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -58,6 +59,7 @@ import io.github.samolego.canta.ui.AppsType
 import io.github.samolego.canta.ui.component.AppList
 import io.github.samolego.canta.ui.component.CantaTopBar
 import io.github.samolego.canta.ui.component.fab.PresetEditFAB
+import io.github.samolego.canta.ui.theme.CantaColors
 import io.github.samolego.canta.ui.viewmodel.AppListViewModel
 import io.github.samolego.canta.ui.viewmodel.MainViewModel
 import io.github.samolego.canta.ui.viewmodel.SettingsViewModel
@@ -123,7 +125,7 @@ fun MainScreen(
                 PresetEditFAB(onPresetEditFinish = onPresetEditFinish)
             }
         },
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = Color.Transparent,
         contentWindowInsets = WindowInsets(0, 0, 0, 0)
     ) { innerPadding ->
         Column(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
@@ -163,8 +165,10 @@ private fun SelectionActionBar(
     ) {
         Surface(
             shape = MaterialTheme.shapes.extraLarge,
-            tonalElevation = 3.dp,
-            shadowElevation = 8.dp,
+            color = CantaColors.CardHigh.copy(alpha = 0.95f),
+            border = BorderStroke(1.dp, CantaColors.Teal.copy(alpha = 0.25f)),
+            tonalElevation = 0.dp,
+            shadowElevation = 12.dp,
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 12.dp, vertical = 8.dp)
@@ -233,7 +237,8 @@ private fun AppsTabs(pagerState: PagerState) {
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 10.dp),
         shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.surfaceContainer,
+        color = CantaColors.Card.copy(alpha = 0.82f),
+        border = BorderStroke(1.dp, CantaColors.CardBorder),
     ) {
         Row(
             modifier = Modifier.padding(4.dp),
@@ -262,17 +267,22 @@ private fun AppsTabs(pagerState: PagerState) {
                         ),
                     shape = MaterialTheme.shapes.medium,
                     color = if (selected) {
-                        MaterialTheme.colorScheme.surface
+                        CantaColors.Teal.copy(alpha = 0.16f)
                     } else {
                         Color.Transparent
                     },
+                    border = if (selected) {
+                        BorderStroke(1.dp, CantaColors.Teal.copy(alpha = 0.35f))
+                    } else {
+                        null
+                    },
                     contentColor = if (selected) {
-                        MaterialTheme.colorScheme.primary
+                        CantaColors.Teal
                     } else {
                         MaterialTheme.colorScheme.onSurfaceVariant
                     },
-                    tonalElevation = if (selected) 2.dp else 0.dp,
-                    shadowElevation = if (selected) 1.dp else 0.dp,
+                    tonalElevation = 0.dp,
+                    shadowElevation = 0.dp,
                 ) {
                     Box(
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 12.dp),

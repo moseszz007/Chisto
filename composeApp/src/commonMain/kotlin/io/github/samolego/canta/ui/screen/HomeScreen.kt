@@ -1,7 +1,18 @@
 package io.github.samolego.canta.ui.screen
 
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,6 +29,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.Article
@@ -47,14 +60,19 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import io.github.samolego.canta.APP_NAME
 import io.github.samolego.canta.core.CantaHandler
 import io.github.samolego.canta.core.PrivilegeBackend
+import io.github.samolego.canta.ui.theme.CantaColors
 import io.github.samolego.canta.generated.resources.Res
 import io.github.samolego.canta.generated.resources.adb_connected
 import io.github.samolego.canta.generated.resources.app_subtitle
@@ -131,21 +149,23 @@ fun HomeScreen(
             TopAppBar(
                 title = {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Surface(
-                            shape = MaterialTheme.shapes.small,
-                            color = MaterialTheme.colorScheme.primaryContainer,
-                            modifier = Modifier.size(38.dp),
+                        Box(
+                            modifier = Modifier
+                                .size(40.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(
+                                    Brush.linearGradient(listOf(CantaColors.Teal, CantaColors.Cyan)),
+                                ),
+                            contentAlignment = Alignment.Center,
                         ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    imageVector = Icons.Default.Eco,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                    modifier = Modifier.size(20.dp),
-                                )
-                            }
+                            Icon(
+                                imageVector = Icons.Default.Eco,
+                                contentDescription = null,
+                                tint = Color(0xFF06251F),
+                                modifier = Modifier.size(22.dp),
+                            )
                         }
-                        Spacer(modifier = Modifier.width(10.dp))
+                        Spacer(modifier = Modifier.width(12.dp))
                         Column {
                             Text(
                                 text = APP_NAME,
@@ -164,12 +184,12 @@ fun HomeScreen(
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surface,
+                    containerColor = Color.Transparent,
                     titleContentColor = MaterialTheme.colorScheme.onSurface,
                 ),
             )
         },
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = Color.Transparent,
     ) { innerPadding ->
         LazyVerticalGrid(
             columns = GridCells.Adaptive(minSize = 140.dp),
@@ -197,6 +217,8 @@ fun HomeScreen(
                     title = stringResource(Res.string.home_apps),
                     subtitle = stringResource(Res.string.home_apps_subtitle, appCount),
                     icon = Icons.Default.Apps,
+                    accent = CantaColors.Teal,
+                    animationIndex = 0,
                     onClick = onOpenApps,
                 )
             }
@@ -205,6 +227,8 @@ fun HomeScreen(
                     title = stringResource(Res.string.tv_cleanup),
                     subtitle = stringResource(Res.string.home_tv_subtitle),
                     icon = Icons.Default.CleaningServices,
+                    accent = CantaColors.VioletSoft,
+                    animationIndex = 1,
                     badge = if (connected) null else stringResource(Res.string.home_need_connection),
                     onClick = { if (connected) onOpenTvCleanup() else onOpenDevices() },
                 )
@@ -214,6 +238,8 @@ fun HomeScreen(
                     title = stringResource(Res.string.devices),
                     subtitle = stringResource(Res.string.home_connection_subtitle),
                     icon = Icons.Default.Devices,
+                    accent = CantaColors.Blue,
+                    animationIndex = 2,
                     onClick = onOpenDevices,
                 )
             }
@@ -222,6 +248,8 @@ fun HomeScreen(
                     title = stringResource(Res.string.tools),
                     subtitle = stringResource(Res.string.home_tools_subtitle),
                     icon = Icons.Default.SettingsRemote,
+                    accent = CantaColors.Amber,
+                    animationIndex = 3,
                     badge = if (connected) null else stringResource(Res.string.home_need_connection),
                     onClick = { if (connected) onOpenTools() else onOpenDevices() },
                 )
@@ -231,6 +259,8 @@ fun HomeScreen(
                     title = stringResource(Res.string.shell_title),
                     subtitle = stringResource(Res.string.home_terminal_subtitle),
                     icon = Icons.Default.Terminal,
+                    accent = CantaColors.Green,
+                    animationIndex = 4,
                     badge = if (connected) null else stringResource(Res.string.home_need_connection),
                     onClick = { if (connected) onOpenShell() else onOpenDevices() },
                 )
@@ -245,6 +275,8 @@ fun HomeScreen(
                     title = stringResource(Res.string.presets),
                     subtitle = stringResource(Res.string.home_presets_subtitle),
                     icon = Icons.Default.Bookmarks,
+                    accent = CantaColors.Rose,
+                    animationIndex = 5,
                     onClick = onOpenPresets,
                 )
             }
@@ -254,6 +286,8 @@ fun HomeScreen(
                         title = stringResource(Res.string.install_apks_menu),
                         subtitle = stringResource(Res.string.home_install_subtitle),
                         icon = Icons.Default.InstallMobile,
+                        accent = CantaColors.Cyan,
+                        animationIndex = 6,
                         onClick = onOpenInstall,
                     )
                 }
@@ -263,6 +297,8 @@ fun HomeScreen(
                     title = stringResource(Res.string.settings),
                     subtitle = stringResource(Res.string.home_settings_subtitle),
                     icon = Icons.Default.Settings,
+                    accent = CantaColors.VioletSoft,
+                    animationIndex = 7,
                     onClick = onOpenSettings,
                 )
             }
@@ -271,6 +307,8 @@ fun HomeScreen(
                     title = stringResource(Res.string.logs),
                     subtitle = stringResource(Res.string.home_logs_subtitle),
                     icon = Icons.Default.Article,
+                    accent = CantaColors.Teal,
+                    animationIndex = 8,
                     onClick = onOpenLogs,
                 )
             }
@@ -290,52 +328,103 @@ private fun ConnectionCard(
     showChange: Boolean,
     onOpenDevices: () -> Unit,
 ) {
-    Surface(
-        shape = MaterialTheme.shapes.large,
-        color = if (connected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerLow,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        modifier = Modifier.fillMaxWidth(),
+    val shape = MaterialTheme.shapes.large
+    val brush = if (connected) {
+        Brush.linearGradient(
+            listOf(
+                CantaColors.Teal.copy(alpha = 0.18f),
+                CantaColors.Violet.copy(alpha = 0.12f),
+                CantaColors.CardHigh.copy(alpha = 0.92f),
+            ),
+        )
+    } else {
+        Brush.linearGradient(
+            listOf(CantaColors.CardHigh.copy(alpha = 0.9f), CantaColors.Card.copy(alpha = 0.9f)),
+        )
+    }
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(brush)
+            .border(
+                1.dp,
+                if (connected) CantaColors.Teal.copy(alpha = 0.35f) else CantaColors.CardBorder,
+                shape,
+            )
+            .padding(16.dp),
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = if (connected) stringResource(Res.string.adb_connected) else stringResource(Res.string.home_not_connected),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = if (connected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
-                    )
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text = backendLabel,
-                        style = MaterialTheme.typography.labelMedium,
-                        color = if (connected) MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f) else MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    if (connected) {
-                        val details = buildDeviceDetails(deviceProps)
-                        if (details != null) {
-                            Spacer(modifier = Modifier.height(4.dp))
-                            Text(
-                                text = details,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f),
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                    }
-                }
-                Spacer(modifier = Modifier.width(12.dp))
-                if (connected && showChange) {
-                    TextButton(onClick = onOpenDevices) {
-                        Text(stringResource(Res.string.home_change))
-                    }
-                } else if (!connected) {
-                    Button(onClick = onOpenDevices) {
-                        Text(stringResource(Res.string.home_connect))
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+            StatusDot(connected = connected)
+            Spacer(modifier = Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = if (connected) stringResource(Res.string.adb_connected) else stringResource(Res.string.home_not_connected),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = backendLabel,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = if (connected) CantaColors.TealSoft else MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                if (connected) {
+                    val details = buildDeviceDetails(deviceProps)
+                    if (details != null) {
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = details,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
                     }
                 }
             }
+            Spacer(modifier = Modifier.width(12.dp))
+            if (connected && showChange) {
+                TextButton(onClick = onOpenDevices) {
+                    Text(stringResource(Res.string.home_change))
+                }
+            } else if (!connected) {
+                Button(onClick = onOpenDevices) {
+                    Text(stringResource(Res.string.home_connect))
+                }
+            }
         }
+    }
+}
+
+@Composable
+private fun StatusDot(connected: Boolean) {
+    val transition = rememberInfiniteTransition(label = "statusDot")
+    val pulse by transition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 1500),
+            repeatMode = RepeatMode.Reverse,
+        ),
+        label = "statusPulse",
+    )
+    val dotColor = if (connected) CantaColors.Teal else CantaColors.InkFaint
+    Box(modifier = Modifier.size(18.dp), contentAlignment = Alignment.Center) {
+        if (connected) {
+            Box(
+                modifier = Modifier
+                    .size(18.dp)
+                    .clip(CircleShape)
+                    .background(dotColor.copy(alpha = 0.14f + 0.18f * pulse)),
+            )
+        }
+        Box(
+            modifier = Modifier
+                .size(9.dp)
+                .clip(CircleShape)
+                .background(dotColor),
+        )
     }
 }
 
@@ -360,12 +449,23 @@ private fun buildDeviceDetails(properties: Map<String, String>): String? {
 
 @Composable
 private fun SectionTitle(text: String) {
-    Text(
-        text = text,
-        style = MaterialTheme.typography.titleSmall,
-        color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.padding(top = 8.dp, bottom = 2.dp),
-    )
+    Row(
+        modifier = Modifier.padding(top = 10.dp, bottom = 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            modifier = Modifier
+                .width(3.dp)
+                .height(14.dp)
+                .background(CantaColors.Teal, RoundedCornerShape(2.dp)),
+        )
+        Spacer(modifier = Modifier.width(8.dp))
+        Text(
+            text = text.uppercase(),
+            style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 1.4.sp),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
 }
 
 @Composable
@@ -376,34 +476,83 @@ private fun HomeTile(
     onClick: () -> Unit,
     badge: String? = null,
     enabled: Boolean = true,
+    accent: Color = CantaColors.Teal,
+    animationIndex: Int = 0,
 ) {
     var focused by remember { mutableStateOf(false) }
+    var appeared by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        delay((animationIndex.coerceIn(0, 12) * 45).toLong())
+        appeared = true
+    }
+    val appear by animateFloatAsState(
+        targetValue = if (appeared) 1f else 0f,
+        animationSpec = tween(durationMillis = 340),
+        label = "tileAppear",
+    )
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressed by interactionSource.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (pressed) 0.97f else 1f,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioMediumBouncy,
+            stiffness = Spring.StiffnessMedium,
+        ),
+        label = "tilePress",
+    )
     val shape = MaterialTheme.shapes.large
+    val glass = Brush.linearGradient(
+        listOf(
+            CantaColors.CardHigh.copy(alpha = 0.92f),
+            CantaColors.Card.copy(alpha = 0.86f),
+        ),
+    )
     Surface(
         onClick = onClick,
         enabled = enabled,
         shape = shape,
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        color = Color.Transparent,
+        border = BorderStroke(
+            1.dp,
+            if (focused) MaterialTheme.colorScheme.primary else CantaColors.CardBorder,
+        ),
+        interactionSource = interactionSource,
         modifier = Modifier
             .fillMaxWidth()
-            .onFocusChanged { focused = it.isFocused }
-            .then(
-                if (focused) Modifier.border(2.dp, MaterialTheme.colorScheme.primary, shape)
-                else Modifier
-            ),
-    ) {
-        Column(modifier = Modifier.padding(14.dp)) {
-            Surface(
-                shape = MaterialTheme.shapes.medium,
-                color = MaterialTheme.colorScheme.primaryContainer,
-                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-            ) {
-                Box(modifier = Modifier.size(44.dp), contentAlignment = Alignment.Center) {
-                    Icon(imageVector = icon, contentDescription = null, modifier = Modifier.size(22.dp))
-                }
+            .graphicsLayer {
+                alpha = appear
+                translationY = (1f - appear) * 28f
+                scaleX = scale
+                scaleY = scale
             }
-            Spacer(modifier = Modifier.height(12.dp))
+            .onFocusChanged { focused = it.isFocused },
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(glass, shape)
+                .padding(14.dp),
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(48.dp)
+                    .background(
+                        Brush.linearGradient(
+                            listOf(accent.copy(alpha = 0.28f), accent.copy(alpha = 0.08f)),
+                        ),
+                        RoundedCornerShape(16.dp),
+                    )
+                    .border(1.dp, accent.copy(alpha = 0.32f), RoundedCornerShape(16.dp)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = accent,
+                    modifier = Modifier.size(24.dp),
+                )
+            }
+            Spacer(modifier = Modifier.height(14.dp))
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleMedium,
@@ -420,7 +569,7 @@ private fun HomeTile(
                 overflow = TextOverflow.Ellipsis,
             )
             if (badge != null) {
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(10.dp))
                 StatusBadge(text = badge)
             }
         }
@@ -431,13 +580,14 @@ private fun HomeTile(
 private fun StatusBadge(text: String) {
     Surface(
         shape = MaterialTheme.shapes.small,
-        color = MaterialTheme.colorScheme.secondaryContainer,
-        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+        color = CantaColors.Amber.copy(alpha = 0.14f),
+        contentColor = CantaColors.Amber,
+        border = BorderStroke(1.dp, CantaColors.Amber.copy(alpha = 0.28f)),
     ) {
         Text(
             text = text,
             style = MaterialTheme.typography.labelSmall,
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )

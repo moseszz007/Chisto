@@ -3,11 +3,13 @@ package io.github.samolego.canta.ui
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -58,8 +60,13 @@ private const val SECRET_TAPS_HINT_AFTER = 3
 @Composable
 fun CantaApp(deps: CantaAppDependencies, closeApp: () -> Unit) {
     CantaTheme {
-        CantaBackdrop(modifier = Modifier.fillMaxSize()) {
-            CantaNavigation(deps, closeApp)
+        // Transparent Scaffolds and translucent glass surfaces cannot resolve a
+        // content colour from the theme on their own; provide the light text
+        // colour once at the root so nothing falls back to black.
+        CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onBackground) {
+            CantaBackdrop(modifier = Modifier.fillMaxSize()) {
+                CantaNavigation(deps, closeApp)
+            }
         }
     }
 }

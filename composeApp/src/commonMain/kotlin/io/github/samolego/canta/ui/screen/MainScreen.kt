@@ -166,6 +166,7 @@ private fun SelectionActionBar(
         Surface(
             shape = MaterialTheme.shapes.extraLarge,
             color = CantaColors.CardHigh.copy(alpha = 0.95f),
+            contentColor = MaterialTheme.colorScheme.onSurface,
             border = BorderStroke(1.dp, CantaColors.Teal.copy(alpha = 0.25f)),
             tonalElevation = 0.dp,
             shadowElevation = 12.dp,
@@ -238,6 +239,7 @@ private fun AppsTabs(pagerState: PagerState) {
             .padding(horizontal = 16.dp, vertical = 10.dp),
         shape = MaterialTheme.shapes.large,
         color = CantaColors.Card.copy(alpha = 0.82f),
+        contentColor = MaterialTheme.colorScheme.onSurface,
         border = BorderStroke(1.dp, CantaColors.CardBorder),
     ) {
         Row(

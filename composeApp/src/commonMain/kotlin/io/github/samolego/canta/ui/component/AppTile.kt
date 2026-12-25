@@ -81,7 +81,10 @@ fun AppTile(
     Card(
         modifier = modifier,
         shape = MaterialTheme.shapes.large,
-        colors = CardDefaults.cardColors(containerColor = container),
+        colors = CardDefaults.cardColors(
+            containerColor = container,
+            contentColor = MaterialTheme.colorScheme.onSurface,
+        ),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         border = when {
             isFocused -> BorderStroke(2.dp, MaterialTheme.colorScheme.primary)

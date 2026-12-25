@@ -512,6 +512,7 @@ private fun HomeTile(
         enabled = enabled,
         shape = shape,
         color = Color.Transparent,
+        contentColor = MaterialTheme.colorScheme.onSurface,
         border = BorderStroke(
             1.dp,
             if (focused) MaterialTheme.colorScheme.primary else CantaColors.CardBorder,

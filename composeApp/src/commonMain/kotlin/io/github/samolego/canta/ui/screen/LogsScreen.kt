@@ -86,6 +86,7 @@ private fun LogEntryChip(logEntry: LogUtils.LogEntry, platform: CantaPlatform) {
                 }
             ),
         color = logEntry.level.color.copy(alpha = 0.2f),
+        contentColor = MaterialTheme.colorScheme.onSurface,
         shape = RoundedCornerShape(8.dp)
     ) {
         Column(modifier = Modifier.padding(8.dp)) {

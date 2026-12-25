@@ -367,6 +367,7 @@ private fun SettingsCard(content: @Composable ColumnScope.() -> Unit) {
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
         shape = MaterialTheme.shapes.large,
         color = CantaColors.Card.copy(alpha = 0.86f),
+        contentColor = MaterialTheme.colorScheme.onSurface,
         border = BorderStroke(1.dp, CantaColors.CardBorder),
         tonalElevation = 0.dp,
     ) {

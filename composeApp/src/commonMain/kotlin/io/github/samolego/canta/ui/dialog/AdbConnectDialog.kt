@@ -622,6 +622,7 @@ private fun DeviceCard(
         } else {
             MaterialTheme.colorScheme.surface
         },
+        contentColor = MaterialTheme.colorScheme.onSurface,
         border = BorderStroke(
             1.dp,
             if (connected) {

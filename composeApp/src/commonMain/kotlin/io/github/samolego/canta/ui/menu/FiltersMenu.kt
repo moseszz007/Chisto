@@ -135,6 +135,7 @@ private fun FilterChip(
             color =
                     if (isSelected) MaterialTheme.colorScheme.primaryContainer
                     else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f),
+            contentColor = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
             shape = RoundedCornerShape(8.dp)
     ) {
         Row(

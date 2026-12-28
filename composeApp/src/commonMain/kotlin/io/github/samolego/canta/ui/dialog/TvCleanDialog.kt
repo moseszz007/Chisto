@@ -177,24 +177,28 @@ fun TvCleanDialog(
             },
             label = "cleanWizardStep",
         ) { current ->
-            if (current == CleanStep.Review) {
-                ReviewStep(
-                    plan = plan,
-                    recommendedEntries = recommendedEntries,
-                    optionalEntries = optionalEntries,
-                    selected = selected,
-                    onSelectedChange = { selected = it },
-                    keptExpanded = keptExpanded,
-                    onKeptExpandedChange = { keptExpanded = it },
-                    onOpenProfile = onOpenProfile,
-                )
-            } else {
-                ConfirmStep(
-                    plan = plan,
-                    chosen = chosen,
-                    mode = mode,
-                    onModeChange = { mode = it },
-                )
+            // AnimatedContent is a Box: wrap the step in a Column so its texts and
+            // rows stack vertically instead of drawing on top of each other.
+            Column(modifier = Modifier.fillMaxWidth()) {
+                if (current == CleanStep.Review) {
+                    ReviewStep(
+                        plan = plan,
+                        recommendedEntries = recommendedEntries,
+                        optionalEntries = optionalEntries,
+                        selected = selected,
+                        onSelectedChange = { selected = it },
+                        keptExpanded = keptExpanded,
+                        onKeptExpandedChange = { keptExpanded = it },
+                        onOpenProfile = onOpenProfile,
+                    )
+                } else {
+                    ConfirmStep(
+                        plan = plan,
+                        chosen = chosen,
+                        mode = mode,
+                        onModeChange = { mode = it },
+                    )
+                }
             }
         }
     }

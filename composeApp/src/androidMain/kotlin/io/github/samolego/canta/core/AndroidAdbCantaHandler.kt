@@ -43,7 +43,8 @@ class AndroidAdbCantaHandler(
     private companion object {
         const val TAG = "AndroidAdbCantaHandler"
         const val CONNECT_TIMEOUT_MS = 8_000
-        const val SOCKET_TIMEOUT_MS = 20_000
+        // Installs (dexopt on slow TV boxes) can take minutes without any output.
+        const val SOCKET_TIMEOUT_MS = 120_000
         /** Refuse absurd files instead of trying to buffer them in memory. */
         const val MAX_APK_BYTES = 300L * 1024 * 1024
         /** Regular file, rw-r--r--; adbd expects the file type bits. */
@@ -224,6 +225,13 @@ class AndroidAdbCantaHandler(
         ).any { it in text }
     }
 
+    /** `pm install` prints "Success" in varying case; some firmwares return a non-zero exit code anyway. */
+    private fun installSucceeded(exitCode: Int, output: String): Boolean {
+        val text = output.lowercase()
+        if ("failure" in text) return false
+        return "success" in text || exitCode == 0
+    }
+
     private suspend fun installOne(entry: ApkEntry, options: InstallOptions): ApkInstallResult {
         val safeId = File(entry.id).name
         val file = File(File(context.filesDir, APK_SET_DIR), safeId)
@@ -246,7 +254,7 @@ class AndroidAdbCantaHandler(
             }
             val result = transport.shell("pm install $flags--user $selectedUserId $remote")
             val output = (result.stdout + "\n" + result.stderr).trim()
-            val success = result.exitCode == 0 && !output.contains("Failure", ignoreCase = true)
+            val success = installSucceeded(result.exitCode, output)
             ApkInstallResult(
                 entry = entry,
                 success = success,
@@ -311,7 +319,7 @@ class AndroidAdbCantaHandler(
                 "pm install-multiple $flags--user $selectedUserId ${remoteFiles.joinToString(" ")}"
             )
             val output = (result.stdout + "\n" + result.stderr).trim()
-            val success = result.exitCode == 0 && !output.contains("Failure", ignoreCase = true)
+            val success = installSucceeded(result.exitCode, output)
             ApkInstallResult(
                 entry = entry,
                 success = success,

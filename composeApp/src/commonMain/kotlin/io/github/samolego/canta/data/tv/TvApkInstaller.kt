@@ -12,9 +12,23 @@ class TvApkInstaller(private val handler: CantaHandler) {
         if (!handler.writeFile(remote, bytes)) {
             return "Не удалось передать APK на устройство."
         }
-        val out = handler.runShell("pm install -r $remote").orEmpty()
+        val result = handler.runShellCommand("pm install -r $remote")
         handler.runShell("rm -f $remote")
-        return if (out.contains("Success")) null else out.take(500).ifBlank { "pm install failed" }
+        if (result == null) {
+            return "Не удалось выполнить pm install на устройстве."
+        }
+        val output = buildString {
+            if (result.stdout.isNotBlank()) append(result.stdout.trim())
+            if (result.stderr.isNotBlank()) {
+                if (isNotEmpty()) append('\n')
+                append(result.stderr.trim())
+            }
+        }
+        val text = output.lowercase()
+        val success = !text.contains("failure") && (text.contains("success") || result.exitCode == 0)
+        return if (success) null else output.take(500).ifBlank {
+            "pm install exited with ${result.exitCode}"
+        }
     }
 
     companion object {

@@ -103,16 +103,31 @@ class ShizukuCantaHandler(
         packageManager.getInfoForPackage(packageName)?.applicationInfo?.canResetToFactory == true
 
     override fun uninstallApps(packageNames: List<String>, resetToFactory: Boolean): Flow<OperationResult> =
-        flow { packageNames.forEach { emit(operations.uninstall(it, resetToFactory)) } }.flowOn(Dispatchers.IO)
+        retryOnce(packageNames) { operations.uninstall(it, resetToFactory) }
 
     override fun reinstallApps(packageNames: List<String>): Flow<OperationResult> =
-        flow { packageNames.forEach { emit(operations.reinstall(it)) } }.flowOn(Dispatchers.IO)
+        retryOnce(packageNames) { operations.reinstall(it) }
 
     override fun disableApps(packageNames: List<String>): Flow<OperationResult> =
-        flow { packageNames.forEach { emit(operations.disable(it)) } }.flowOn(Dispatchers.IO)
+        retryOnce(packageNames) { operations.disable(it) }
 
     override fun enableApps(packageNames: List<String>): Flow<OperationResult> =
-        flow { packageNames.forEach { emit(operations.enable(it)) } }.flowOn(Dispatchers.IO)
+        retryOnce(packageNames) { operations.enable(it) }
+
+    /**
+     * Some firmwares report the old state right after applying it, or the first
+     * binder call is silently refused; one immediate retry sees the new state or
+     * succeeds on the fallback path.
+     */
+    private fun retryOnce(
+        packageNames: List<String>,
+        operation: (String) -> OperationResult,
+    ): Flow<OperationResult> = flow {
+        packageNames.forEach { packageName ->
+            val first = operation(packageName)
+            emit(if (first.success) first else operation(packageName))
+        }
+    }.flowOn(Dispatchers.IO)
 
     override suspend fun requestAuthorization() {
         val deferred = CompletableDeferred<Boolean>()

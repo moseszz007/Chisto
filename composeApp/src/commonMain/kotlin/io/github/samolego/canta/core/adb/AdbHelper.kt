@@ -160,23 +160,39 @@ class AdbHelper(
         val (valid, invalid) = packageNames.partition(::isValidPackageName)
         invalid.forEach { emit(failed(it, "Invalid package name")) }
         if (valid.isEmpty()) return@flow
-        if (!ensureInstalled()) {
-            valid.forEach { emit(failed(it, "Helper unavailable")) }
-            return@flow
-        }
         for (chunk in valid.chunked(OPERATION_CHUNK_SIZE)) {
-            val pending = chunk.toMutableSet()
-            try {
-                transport.shellLines(helperCommand("$command ${chunk.joinToString(" ")}")).collect { line ->
-                    val result = runCatching { HelperFraming.decodeLine(OperationResult.serializer(), line) }.getOrNull()
-                    if (result != null && pending.remove(result.packageName)) emit(result)
+            val results = LinkedHashMap<String, OperationResult>()
+            var attempt = 0
+            while (attempt < 2) {
+                val retry = chunk.filter { results[it]?.success != true }
+                if (retry.isEmpty()) break
+                attempt++
+                if (attempt > 1) {
+                    // Retry failed packages in a fresh helper process: some firmwares
+                    // report the old state right after applying it, and the second run
+                    // then sees the desired state (or the transient glitch is gone).
+                    installMutex.withLock { installed = false }
                 }
-            } catch (e: Exception) {
-                LogUtils.e(TAG, "Helper '$command' failed", e)
-                installMutex.withLock { installed = false }
-                reportTransportFailure(e)
+                if (!ensureInstalled()) break
+                val asked = retry.toSet()
+                val produced = mutableSetOf<String>()
+                try {
+                    transport.shellLines(helperCommand("$command ${retry.joinToString(" ")}")).collect { line ->
+                        val result = runCatching { HelperFraming.decodeLine(OperationResult.serializer(), line) }.getOrNull()
+                        if (result != null && result.packageName in asked && result.packageName !in produced) {
+                            produced += result.packageName
+                            results[result.packageName] = result
+                        }
+                    }
+                } catch (e: Exception) {
+                    LogUtils.e(TAG, "Helper '$command' failed", e)
+                    installMutex.withLock { installed = false }
+                    reportTransportFailure(e)
+                }
             }
-            pending.forEach { emit(failed(it, "No result from helper")) }
+            chunk.forEach { pkg ->
+                emit(results[pkg] ?: failed(pkg, "No result from helper"))
+            }
         }
     }
 

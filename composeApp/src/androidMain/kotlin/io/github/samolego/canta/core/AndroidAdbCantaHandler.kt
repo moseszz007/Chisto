@@ -65,7 +65,8 @@ class AndroidAdbCantaHandler(
     private var lastPort: Int = 0
 
     init {
-        dadbTransport.reconnect = { reconnectInternal() }
+        // The transport calls this when a shell/push fails on the current connection.
+        dadbTransport.reconnect = { reconnectInternal(force = true) }
     }
 
     override val backend: PrivilegeBackend
@@ -151,9 +152,9 @@ class AndroidAdbCantaHandler(
         }
     }
 
-    private suspend fun reconnectInternal(): Boolean = withContext(Dispatchers.IO) {
+    private suspend fun reconnectInternal(force: Boolean = false): Boolean = withContext(Dispatchers.IO) {
         mutex.withLock {
-            if (connected) return@withLock true
+            if (connected && !force) return@withLock true
             val host = lastHost ?: return@withLock false
             val port = lastPort.takeIf { it > 0 } ?: return@withLock false
             LogUtils.i(TAG, "Reconnecting ADB to $host:$port")

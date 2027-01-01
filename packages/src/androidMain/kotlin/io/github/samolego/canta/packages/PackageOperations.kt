@@ -64,8 +64,14 @@ class PackageOperations(
             if (!reset.success) Log.w(TAG, "Reset of '$packageName' failed (${reset.message}); uninstalling anyway")
         }
         val result = awaitStatus(packageName) { sender -> invokeUninstall(installer, packageName, flags, sender) }
-        // No status, but gone (or no longer installed for the user) counts as done.
-        if (result.status == STATUS_NO_RESULT && !isInstalled(packageName)) result.copy(success = true) else result
+        if (result.success) return@reportingFailure result
+        // Some firmwares report a failure or no status after actually removing the
+        // package for the user. The install state is the truth.
+        if (!isInstalled(packageName)) {
+            result.copy(success = true, status = PackageInstaller.STATUS_SUCCESS, message = "")
+        } else {
+            result
+        }
     }
 
     /** Reinstalls [packageName] for the user, from the copy still on the device. */
@@ -126,17 +132,20 @@ class PackageOperations(
             privilegedPackageManager.setApplicationEnabledSetting(packageName, newState, 0, services.userId)
         }.onFailure { Log.w(TAG, "Binder state change for '$packageName' failed: $it") }
 
+        var shellOk = false
         if (!isInState(packageName, expected)) {
             val command = if (expected) {
                 "pm enable --user ${services.userId} $packageName"
             } else {
                 "pm disable-user --user ${services.userId} $packageName"
             }
-            val shellOk = runCatching { services.shell(command) }.getOrDefault(false)
+            shellOk = runCatching { services.shell(command) }.getOrDefault(false)
             Log.i(TAG, "pm fallback for '$packageName': $shellOk")
         }
 
-        val applied = isInState(packageName, expected)
+        // Some firmwares apply the change asynchronously and the immediate readback
+        // still shows the old state; a successful `pm` command means it worked.
+        val applied = isInState(packageName, expected) || shellOk
         Log.i(TAG, "Set '$packageName' enabled state to $newState: $applied")
         OperationResult(
             packageName = packageName,

@@ -16,11 +16,11 @@ The TV build uses a separate app id, so both can be installed at once.
 
 ## Download
 
-Latest release: **[Chisto 4.4.2](https://github.com/moseszz007/Chisto/releases/tag/v4.4.2)**
+Latest release: **[Chisto 4.4.3](https://github.com/moseszz007/Chisto/releases/tag/v4.4.3)**
 
-- [Phone / tablet - androidApp-phone-release.apk](https://github.com/moseszz007/Chisto/releases/download/v4.4.2/androidApp-phone-release.apk)
-- [Android TV / box - androidApp-tv-release.apk](https://github.com/moseszz007/Chisto/releases/download/v4.4.2/androidApp-tv-release.apk)
-- [SHA256 checksums](https://github.com/moseszz007/Chisto/releases/download/v4.4.2/SHA256SUMS.txt)
+- [Phone / tablet - androidApp-phone-release.apk](https://github.com/moseszz007/Chisto/releases/download/v4.4.3/androidApp-phone-release.apk)
+- [Android TV / box - androidApp-tv-release.apk](https://github.com/moseszz007/Chisto/releases/download/v4.4.3/androidApp-tv-release.apk)
+- [SHA256 checksums](https://github.com/moseszz007/Chisto/releases/download/v4.4.3/SHA256SUMS.txt)
 
 Both APKs are signed. The package name is kept from Canta, so updates install over the previous version and keep settings and Shizuku access.
 
